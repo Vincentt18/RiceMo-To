@@ -1,0 +1,14 @@
+{
+    "require": {
+        "phpmailer/phpmailer": "^7.2"
+    },
+    "autoload": {
+        "classmap": [
+            "src/services/",
+            "src/models/"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

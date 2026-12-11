@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+vendor/
+*.log
+/src/config/mail.php
+src/storage/delivery-proofs/*
+!src/storage/delivery-proofs/.gitkeep
+dist/
+var/sessions/

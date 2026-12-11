@@ -1,0 +1,5 @@
+{
+  "css.lint.compatibleVendorPrefixes": "ignore",
+  "css.lint.duplicateProperties": "ignore",
+  "css.lint.propertyIgnoredDueToDisplay": "ignore"
+}

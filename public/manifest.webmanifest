@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Rice Mo’To",
+  "short_name": "Rice Mo’To",
+  "description": "Order rice meals for delivery, takeout or dine-in, and track your order.",
+  "start_url": "/index.php?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#18181b",
+  "theme_color": "#18181b",
+  "lang": "en-PH",
+  "categories": ["food", "shopping"],
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Track my order", "url": "/customer/orders.php", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Menu", "url": "/index.php#menu", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,431 @@
+:root {
+  --text-body: #18181b;
+  --text-muted: #4b5563;
+  --text-on-dark: #f3f4f6;
+  --text-on-dark-muted: #d1d5db;
+  --text-on-dark-link-hover: #fbbf24;
+  --font-size-body: 1rem;
+  --font-size-secondary: 0.9375rem;
+  --font-size-lead: 1.05rem;
+  --font-size-nav: 0.9375rem;
+  --line-height-body: 1.55;
+}
+
+.home-page main p {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.home-page main p:where(:not([class*="text-amber-"]):not(.text-white)) {
+  color: var(--text-muted);
+}
+
+.home-page .hero h1 {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-variation-settings: "opsz" 96;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+}
+
+.home-page .hero h1 em {
+  font-style: normal;
+  color: #f59e0b;
+}
+
+.home-page .featured-heading h2 {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-variation-settings: "opsz" 72;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.home-page .featured-heading h2 em {
+  font-style: normal;
+  color: #d97706;
+}
+
+.home-page #menu .section-title {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4.2vw, 3.5rem);
+  font-variation-settings: "opsz" 96;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.home-page #menu .section-title em {
+  font-style: normal;
+  color: #d97706;
+}
+
+.home-page #menu .food-card-body h3,
+.home-page #customize-title {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-variation-settings: "opsz" 24;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.home-page #menu .food-card-body h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.home-page #menu .food-card-body h3 + span {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #b45309;
+}
+
+/* Remaining section headings share the Bricolage display style */
+.home-page .services-heading,
+.home-page .testimonials-heading h2,
+.home-page .gallery-heading h2,
+.home-page #faqs-heading,
+.home-page .closing-cta-title {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-variation-settings: "opsz" 96;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.home-page .services-heading,
+.home-page .testimonials-heading h2,
+.home-page .gallery-heading h2,
+.home-page #faqs-heading {
+  font-size: clamp(2.2rem, 4.2vw, 3.5rem);
+}
+
+.home-page .closing-cta-title {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.05;
+}
+
+.home-page .services-heading em,
+.home-page .testimonials-heading h2 em,
+.home-page .gallery-heading h2 em,
+.home-page #faqs-heading em {
+  font-style: normal;
+  color: #d97706;
+}
+
+.home-page .closing-cta-title em {
+  font-style: normal;
+  color: #fbbf24;
+}
+
+.home-page .service-card h3 {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  font-variation-settings: "opsz" 36;
+  letter-spacing: -0.015em;
+}
+
+.home-page .faq-toggle {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-variation-settings: "opsz" 24;
+  letter-spacing: -0.005em;
+}
+
+.home-page .about-heading h2 {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4.2vw, 3.5rem);
+  font-variation-settings: "opsz" 96;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.home-page .about-heading h2 em {
+  font-style: normal;
+  color: #d97706;
+}
+
+.home-page .about-story-card h3,
+.home-page .about-sharing-title,
+.home-page .about-gallery-caption strong {
+  font-family: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  font-variation-settings: "opsz" 36;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.home-page .about-story-card h3,
+.home-page .about-sharing-title {
+  font-weight: 800;
+}
+
+.home-page .about-gallery-caption strong {
+  font-weight: 700;
+}
+
+.home-page .hero .eyebrow {
+  position: relative;
+  overflow: hidden;
+  gap: 0.7rem;
+  padding: 0.60rem 1rem 0.60rem 0.8rem;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(110deg, rgba(42, 35, 26, 0.9), rgba(255, 255, 255, 0.08));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1rem;
+  letter-spacing: 0.015em;
+}
+
+.home-page .hero .eyebrow::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 25%, rgba(255, 255, 255, 0.1) 48%, transparent 70%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-100%);
+  animation: eyebrow-shine 7s ease-in-out infinite;
+}
+
+.home-page .hero .eyebrow-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  line-height: 1.2;
+}
+
+.home-page .hero .eyebrow-copy > span {
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+}
+
+.home-page .hero .eyebrow-copy strong {
+  color: #fff;
+  font-weight: 750;
+}
+
+@keyframes eyebrow-shine {
+  0%, 60%, 100% {
+    transform: translateX(-100%);
+  }
+  76% {
+    transform: translateX(100%);
+  }
+}
+
+.home-page .hero p {
+  color: var(--text-on-dark-muted);
+  line-height: var(--line-height-body);
+}
+
+.home-page .hero-copy > p {
+  max-width: 34ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.home-page .hero .mt-8.text-sm {
+  font-size: var(--font-size-secondary);
+}
+
+.home-page .hero .mt-8.text-sm,
+.home-page .hero .mt-8.text-sm > span,
+.home-page .hero .mt-8.text-sm b {
+  color: var(--text-on-dark);
+}
+
+.home-page .hero-copy {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-page .hero-copy::before {
+  position: absolute;
+  z-index: -1;
+  inset: -1rem -1.25rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(90deg, rgba(15, 12, 12, 0.72), rgba(15, 12, 12, 0.4) 72%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.home-page .faq-panel-inner p {
+  color: #374151;
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+}
+
+.home-page .about-heading > p:last-child,
+.home-page .testimonials-heading > p,
+.home-page .gallery-heading > p:last-child {
+  color: var(--text-muted);
+  line-height: var(--line-height-body);
+}
+
+.home-page .about-heading > p:last-child,
+.home-page .gallery-heading > p:last-child {
+  font-size: var(--font-size-body);
+}
+
+.home-page .testimonials-heading > p {
+  font-size: var(--font-size-lead);
+}
+
+.home-page .featured-ingredients {
+  font-size: var(--font-size-secondary);
+}
+
+@media (max-width: 480px) {
+  .home-page .hero .eyebrow {
+    max-width: 100%;
+    padding-right: 0.8rem;
+    font-size: 0.72rem;
+  }
+
+  .home-page .hero .eyebrow-copy {
+    display: grid;
+    gap: 0.08rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page .hero .eyebrow::after {
+    animation: none;
+  }
+}
+
+
+.home-page .about-sharing-action {
+  color: var(--text-muted);
+  font-size: var(--font-size-secondary);
+}
+
+.home-page #menu .food-card-body > p {
+  color: var(--text-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.home-page .testimonial-marquee-author strong,
+.home-page .testimonial-marquee-author small,
+.home-page .testimonial-marquee-rating strong {
+  font-size: var(--font-size-secondary);
+}
+
+.home-page .testimonial-marquee-author strong {
+  color: var(--text-body);
+}
+
+.home-page .testimonial-marquee-author small,
+.home-page .testimonial-marquee-rating strong {
+  color: var(--text-muted);
+}
+
+.home-page .polaroid-note {
+  font-size: var(--font-size-body);
+}
+
+.home-page .polaroid-caption span {
+  color: #374151;
+  font-size: var(--font-size-secondary);
+}
+
+.order-progress-label,
+.order-progress-time {
+  color: var(--text-muted);
+  font-size: var(--font-size-secondary);
+  line-height: 1.4;
+}
+
+.kpi-card span {
+  color: var(--text-muted);
+  font-size: var(--font-size-secondary);
+}
+
+.chat-bot,
+.chat-user {
+  font-size: var(--font-size-secondary);
+}
+
+.chat-head small {
+  color: var(--text-on-dark-muted);
+  font-size: var(--font-size-secondary);
+}
+
+.site-footer h3,
+.site-footer .footer-brand-name > span {
+  color: var(--text-on-dark);
+}
+
+.site-footer p,
+.site-footer address,
+.site-footer .footer-contact a,
+.site-footer .footer-copyright {
+  color: var(--text-on-dark-muted);
+  font-size: var(--font-size-secondary);
+  line-height: var(--line-height-body);
+}
+
+.site-footer .footer-contact a:hover,
+.site-footer .footer-contact a:focus-visible {
+  color: var(--text-on-dark-link-hover);
+}
+
+.site-nav .nav-tabs > a,
+.site-nav .cart-link,
+.site-nav .nav-signin {
+  min-height: 2.75rem;
+  font-size: var(--font-size-nav);
+  letter-spacing: 0.04em;
+}
+
+.site-nav .nav-tabs > a {
+  padding: 0.55rem 0.65rem;
+}
+
+.site-nav .cart-link,
+.site-nav .nav-signin {
+  padding: 0.55rem 0.85rem;
+}
+
+.site-nav .account-menu > a,
+.site-nav .owner-nav-dropdown > summary,
+.site-nav .account-menu form button {
+  min-height: 2.75rem;
+  font-size: var(--font-size-nav);
+}
+
+@media (max-width: 1280px) {
+  .site-nav .nav-tabs {
+    gap: 0.3rem;
+  }
+
+  .site-nav .nav-tabs > a {
+    min-height: 2.75rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .site-nav .nav-links > .cart-link,
+  .site-nav .nav-links > .nav-signin,
+  .site-nav .account-menu > a,
+  .site-nav .owner-nav-dropdown > summary,
+  .site-nav .account-menu form button {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .site-footer .footer-copyright {
+    padding-right: 1.25rem;
+    padding-left: 1.25rem;
+  }
+}

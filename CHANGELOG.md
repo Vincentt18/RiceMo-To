@@ -1,0 +1,199 @@
+# Rice Mo’To UI changelog
+
+## Fix: phones showing old styles after an update (huge Google logo) (2026-12-10)
+
+- Most stylesheets and scripts were linked without a version, so phones kept old cached copies after an update (the host and the app's offline cache both keep `/assets/` files). On the sign-in page this showed the Google logo full-screen, because the cached `login-page.css` predated the Google button.
+- Every `/assets/` stylesheet and script is now linked with `asset_url()` (`src/includes/assets.php`), which adds `?v=<last modified time>`: a changed file always gets a new address. The service worker version was bumped so phones drop the old cache on their next visit.
+- The Google logo also has a fixed size in the HTML, so it stays small even if styles fail to load.
+
+## Kitchen sound alerts, shift-long staff sign-ins, and code clean-up (2026-12-10)
+
+**For the kitchen and riders**
+- **New-order sound that actually plays.** Browsers silence a page until someone taps it, so a freshly opened board used to stay quiet. The Sound button now shows **🔔 Turn on sound** until the first tap, then works as before (Mute / Unmute, now remembered on the device).
+- The alert is a "ding-dong" played three times, louder than before, plus a reminder every minute while an order has waited 2+ minutes in **New**. The tab title shows the count, e.g. "(2) New".
+- Online orders that aren't paid yet no longer ring (the kitchen can't start them); they ring once paid.
+- In a background tab the board now checks once a minute instead of stopping, so alerts still sound.
+- The rider app uses the same sound code: "Tap for sound" until the first tap.
+- **Kitchen and rider sign-ins last a shift**: 12 idle hours (`STAFF_IDLE_TIMEOUT_MINUTES`, 30–1440). Admins and customers keep 30 minutes. Sessions are kept in `var/sessions` so the host's cleanup can't end them early. Everyone is signed out once when this is deployed.
+
+**For developers**
+- Composer autoloads `src/services` and `src/models` (class map); `bootstrap.php` no longer lists 20 `require_once` lines. Helper functions moved to `src/includes/service_helpers.php`. The build regenerates the class map.
+- `orders.js`, `checkout.js`, `rider.js` and `kitchen.js` are now ES modules in `public/assets/js/<page>/` with shared code in `public/assets/js/shared/` (HTML escaping, money/dates, API calls, alert sound, clipboard). Pages load them with `js_module('<page>')`, which adds an import map so every module gets a `?v=` version (no stale cached modules after an update).
+- An expired form token on an API call now returns JSON (`419`, "Your session has expired. Please refresh the page…") that the page shows, instead of plain text that showed as a generic error.
+- Attribute values in rider cards and checkout are now attribute-escaped (a customer name containing quotes could break the card's markup).
+- Tests: `tests/session_timeout_test.php`.
+
+## Fix: unpaid online orders now expire even when no staff are signed in (2026-12-10)
+
+- Online orders left unpaid for 30 minutes were only cancelled while staff had the kitchen board open, so overnight or on quiet days their stock stayed reserved. They are now cancelled whenever anyone uses the site (Track Order, the rider app, the kitchen board, or placing a new order), at most once a minute site-wide (`expire_unpaid_online_orders()` in `src/services/PayMongoService.php`).
+- Placing an order frees stock held by abandoned orders first, so a new customer isn't told an item is out of stock because of an order that was never paid.
+- Each order is still checked with PayMongo before it is cancelled; if PayMongo can't be reached it is kept for a later run. The customer gets the usual "cancelled, no payment was taken" email.
+- Optional: where a scheduler exists (XAMPP Task Scheduler, a VPS cron), run `scripts/expire-unpaid-orders.php` every 5 minutes. Not needed on InfinityFree.
+- Tests: `tests/paymongo_test.php` now covers expiry (which orders are cancelled, stock returned once, PayMongo unreachable).
+
+## Fix: Reports "Illegal mix of collations" on InfinityFree (2026-12-10)
+
+- InfinityFree creates databases as `latin1`, and the tables didn't name a character set, so they were made `latin1` while the app talks `utf8mb4`. Best sellers then failed with *Illegal mix of collations*, and characters outside latin1 (₱, ’, emoji) could be saved as `?`.
+- Every table in `database/schema.sql` (and the installer's own tables) now says `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`. **Re-running the installer converts existing latin1 tables to utf8mb4** (data kept; characters already saved as `?` can't be recovered).
+- The Best sellers query no longer mixes text from different sources, so it works whatever the table encoding.
+- Reports now load each part separately: if one part fails, the rest still shows, with the reason under *Technical details* (admin only).
+
+## Continue with Google (2026-12-10)
+
+- **Sign in and sign up with Google.** *Sign in* shows **Continue with Google** and *Create account* shows **Sign up with Google**, above the email form. Optional: set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with the installer's new *Continue with Google* section (see DEPLOY.md); without them the button is hidden.
+  - New people pick a Google account, then finish on one short page (`/auth/google-complete.php`): name (prefilled), mobile number, and the Privacy Notice and Terms checkbox. No email code is needed, because Google has already verified the address.
+  - People who already have an account with that email are signed straight in, and their Google account is linked to it (any role). If an account for that email was created but never verified, its password is removed and old sessions end, so whoever made it can't get in. An email already linked to a *different* Google account is refused.
+  - Uses Google's server-side sign-in (authorization code with PKCE, state and nonce checks; `src/services/GoogleAuthService.php`), so no Google script runs on our pages and the security policy is unchanged. Only name and email are requested.
+  - Google-only accounts have no password; Profile explains how to add one with *Forgot password*. The Privacy Notice mentions what Google shares.
+  - Database: `users.google_sub` (`database/migrations/20261210_google_sign_in.sql`; the installer adds it). Tests: `tests/google_auth_test.php`.
+
+## Online payments, order updates, installable app, smarter chat, any email (2026-12-10)
+
+- **Sign up with any email address.** Registration, sign-in help, verification, password reset and admin setup used to accept only Gmail. Any valid address now works (Yahoo, Outlook, work email…), up to 190 characters (`is_account_email()` in `src/middleware/auth_guard.php`). Labels now say "Email address".
+- **Pay online with GCash, Maya or a card (PayMongo).** Optional: set `PAYMONGO_SECRET_KEY` with the installer's new *Online payments* section (see DEPLOY.md); without it checkout is cash only, as before.
+  - Checkout shows **Pay online**. The order is saved (stock reserved), then the customer pays on PayMongo's page for exactly the order total and returns to Track Order, which shows "Payment received". If PayMongo can't make a payment page, the order is undone at once and the customer is asked to try again or pay cash.
+  - The order is marked paid by PayMongo's webhook (`/api/payments/webhook.php`, signature checked, then confirmed with PayMongo), by the customer's return to Track Order, or when the kitchen opens it, so it works even where the host blocks webhooks. It is only marked paid when PayMongo reports a paid payment for exactly the order total.
+  - The kitchen board shows **ONLINE · PAID** or **ONLINE · AWAITING PAYMENT**, and an online order can't be confirmed until it is paid. Customers get **Pay now** on Track Order to finish or retry. Orders left unpaid for 30 minutes are cancelled and their stock returned.
+  - **Refunds:** cancelling a paid online order (by the store, or by the customer while it is pending) refunds it through PayMongo automatically. A payment that arrives after an order was cancelled is refunded too. If a refund fails, Admin → Dashboard shows *Online refunds to finish* with **Try refund again** and **I refunded it in PayMongo**, and the bell shows an alert.
+  - Reports list "Online (GCash, Maya, card)" as a payment type. Payment events are in the audit log.
+- **Order update emails.** Customers get an email when their order is confirmed, ready for pickup, on the way, delivered/completed (with a **Rate your order** button) or cancelled by the store; cancellations mention the refund when they paid online. Emails are sent after the kitchen's action has finished, so a slow mail server never slows the board. Customers can turn them off in Profile → *Order updates*. Needs SMTP.
+- **Phone and desktop notifications.** On Your orders, **Notify me when my order moves** turns on notifications ("Order RM… · On the way with Ben. 🛵") while the site or installed app is open, including in the background. Tapping one opens the order.
+- **Install the site as an app (PWA).** Customers can add Rice Mo’To to their home screen (footer: *Install the app*), with shortcuts to Track my order and Menu. Riders get a separate **MoTo Rider** app from the rider portal (*Install app* in the top bar). Static files load from the phone's cache for speed, and a friendly page shows when there is no connection. Pages and order data are never cached, because they hold personal details. Needs https.
+- **Smarter chat assistant.** It understands more ways of asking, including Tagalog/Taglish ("magkano tapsilog?", "anong oras kayo bukas", "nasaan na order ko") and small typos. It now answers dish prices and availability, what's on the menu, contact details and location, payment options, and your latest order without typing its number. It also answers from the FAQ, and each answer suggests follow-up questions. There is still no outside AI service and no cost.
+- **One FAQ list** (`src/includes/faq.php`) now feeds both the homepage FAQ and the chat assistant, with two new entries: cancelling an order, and which email to use.
+- **Database:** `orders.payment_method` gains `online`; new columns `orders.payment_reference`, `paid_via`, `paid_at` and `users.order_emails` (migration `20261210_online_payments_and_order_emails.sql`). **Re-run the installer after uploading.** Until then everything else keeps working, and the email setting on Profile says it will be available after the update.
+- Code: `src/services/PayMongoService.php`, `OrderNotificationService.php`, `ChatbotService.php` (rewritten), `src/includes/faq.php`, `public/api/payments/` (`pay.php`, `status.php`, `webhook.php`, `refund.php`), `public/sw.js`, `public/manifest.webmanifest`, `public/rider/manifest.webmanifest`, `public/offline.html`, `public/assets/js/pwa.js`, `public/assets/icons/`. Tests: `tests/chatbot_test.php`, `tests/paymongo_test.php`, plus new cases in `tests/order_status_rules_test.php` and `tests/validation_test.php`.
+
+## Bug fixes (2026-12-09)
+
+- **Stock adjustments could wreck an ingredient's count.** Admin → Inventory accepted any amount (a typo like "1e300" or an extra zero), and the database silently capped it. One change is now at most 1,000,000, amounts are rounded to 3 decimals, and the result must fit what the system can record.
+- **The database now runs in strict mode on every connection** (`src/config/database.php`). Numbers that are too large and text that is too long are refused instead of silently changed, and XAMPP now behaves like the live host. Every form was retested with it.
+- **Clear limits on admin number fields**, with friendly messages instead of a general error: menu and add-on prices up to ₱100,000; delivery fees up to ₱10,000 and delivery distance up to 500 km; promo discounts and minimum orders up to ₱100,000; recipe amounts up to 1,000,000.
+- **New menu items and categories lost their capital letters in their web address IDs (slugs):** "Tapsilog Supreme" became "apsilog-upreme". Fixed, accents are handled ("Bañera" becomes "banera"), and two items with the same name now get "-2", "-3" instead of failing.
+- **A pasted menu image link over 500 characters** caused a general error. It now says the link is too long and suggests uploading the photo.
+- **Riders got a misleading message** ("Use the proof-of-delivery form…") from the kitchen's order-status service. It is now for staff and admins only, and riders get a plain "Forbidden" before any order is looked up.
+- The Profile password form now tells password managers which account the new password is for.
+- The menu service now answers "temporarily unavailable" (503) instead of a server error (500) when the database is down.
+## Team accounts, daily summary, error alerts, ratings and "Order again" (2026-12-09)
+
+- **Polish:** the dashboard no longer shows low stock and late orders twice. The two alert cards at the top and the "Low-stock items" number card were removed; Today's summary shows both, and the bell still warns about orders waiting over 10 minutes. Customer order dates now read "Dec 9, 4:33 PM" (the year is added for other years) instead of "12/9/2026, 4:33:44 PM". The inventory count says "1 ingredient" instead of "1 ingredients".
+- **Admins create staff and rider accounts directly.** Admin → Team → **＋ Add team member**: name, email, optional mobile and role (Staff, Rider or Admin; making an admin asks first). The account is ready at once (no email code) and a **temporary password** (like `K7mP-x4Qa-9vRt`) is shown **once** with a Copy button, together with the sign-in page and email to give the person.
+  - On first sign-in they are taken to their Profile page with "Welcome! Choose your own password", and can't use the kitchen board, rider app or admin pages until they do. Then "Your password is saved. You're all set."
+  - **Reset password** on any team member makes a new temporary password and signs them out of every device. Admins change their own password on the Profile page; customers use "Forgot password".
+  - New riders start Offline. Creating accounts and resets are in the audit log ("Owner added team member Ben", "Owner made a temporary password for Ben").
+- **Today's summary on the dashboard:** four cards: **Sales** (net sales, paid orders, average, best seller, today's customer rating), **On shift now** (who is timed in and since when), **Low stock** (ingredients at or under their alert level, lowest first) and **Late orders** (open orders older than 20 minutes, oldest first), each with a link to the right page. If one card can't load, the others still show.
+- **Error alert emails.** When the live site has a server error (the "Something went wrong" page, an uncaught error or a crash), the admin gets an email: when, which page, the kind of error and where in the code. At most one email every 15 minutes; errors in between are counted in the next email. Email addresses and phone numbers are blanked out. Database outages keep their own "down / recovered" emails. Set the address with the installer's new *Error alert email* field (`ERROR_ALERT_EMAIL`); blank uses the downtime alert email. Needs SMTP to be set up. If the email can't be sent, the page still works and the problem goes to the error log.
+- **Customers rate their orders.** Completed orders (up to 14 days after) show **Rate this order**: 1 to 5 stars and an optional comment (up to 500 characters). The rating shows on the order with a **Change** button. Admin → Reports has a new **Customer ratings** panel (average, compared with the previous period, how many of each star, latest comments), and the summary CSV includes it.
+- **"Order again" (renamed from "Reorder") works when the menu has changed.** Meals that are no longer available are skipped and unavailable extras left off, and the message says which ("Added to your cart at today’s prices. Not on the menu right now: Crispy Porksilog. Extras no longer offered were left off: Extra Chili Oil."). Before, one unavailable item stopped the whole reorder. A spice level the menu no longer offers falls back to Regular. Prices are always today's prices.
+- **Database:** new column `users.must_change_password` and new table `order_ratings` (migration `20261209_team_accounts_and_ratings.sql`). The InfinityFree installer adds both: **re-run it after uploading**. Until then, sign-in, the dashboard and orders keep working; ratings just don't show.
+- Code: `src/services/TeamAccountService.php`, `DailySummaryService.php`, `ErrorAlertService.php`, `OrderRatingService.php`, `public/api/orders/rate.php`; changes in `public/admin/users.php`, `public/admin/dashboard.php`, `public/admin/reports.php`, `public/profile.php`, `public/api/orders/reorder.php`, `public/assets/js/orders.js`, `src/middleware/auth_guard.php` and `src/includes/error_handling.php` (all server errors now go through `report_error()`). Tests: `tests/team_account_test.php`, `tests/order_rating_test.php`, `tests/error_alert_test.php`.
+
+## Staff time in / time out (2026-12-06)
+
+- **Staff and riders time in and out themselves.** A bar at the top of the kitchen workspace and the rider portal shows "You’re not timed in" or "On shift since 8:02 AM · 2h 15m so far · today 5h 20m", with one **Time in** / **Time out** button (time out asks first). Times come from the server’s clock, not the phone. Double taps or two open tabs can’t create two shifts.
+- **Riders:** timing in makes them Online for deliveries (and ends a break); timing out makes them Offline. Deliveries they are carrying stay theirs.
+- **New Admin → Staff page** (`/admin/staff.php`, admins only):
+  - **Working now:** every staff member and rider with their status (on shift since…, or last time out), hours today, and Time in / Time out buttons for when someone forgets. Shifts open over 14 hours are highlighted ("did they forget to time out?"), and the bell shows a reminder.
+  - **Timesheet** for any period (same choices as Reports) and person: totals per person (days worked, shifts, total and average time) and every entry with time in, time out and hours. Overnight shifts count on the day they started.
+  - **Corrections:** "Correct" changes an entry’s times or deletes it; "Add missed entry" adds one. A reason is required and shown on the entry ("Changed by Ana: forgot to time out"). Entries can’t overlap, be in the future, or be longer than 24 hours.
+  - **Export to Excel (CSV)** with hours in decimals (7.50) for payroll, plus totals per person.
+- Every time in/out, correction, deletion and export is in the audit log ("Ana timed in", "Owner corrected a time entry for Ben").
+- **Database:** new table `staff_shifts` (migration `20261206_add_staff_shifts.sql`). The InfinityFree installer adds it to existing databases: re-run it after uploading.
+- **Clearer "no access" page:** opening a page your role can’t use (for example a rider opening Admin → Reports) used to show a bare "Forbidden". It now says who is signed in and with which role, links to that person’s own home page, and has a "Sign out and use another account" button (`src/includes/forbidden-page.php`).
+- Code: `src/services/ShiftService.php`, `public/api/staff/shift.php`, `src/includes/shift-bar.php`, `public/assets/js/shift-clock.js`, `public/assets/css/shift-bar.css`, `public/admin/staff.php`, `public/assets/js/staff.js`. Tests: `tests/shift_test.php`.
+
+## Sales reports for admins (2026-12-06)
+
+- **New Admin → Reports page** (`/admin/reports.php`, admins only; staff get "forbidden"). Pick Today, Yesterday, Last 7 days, Last 30 days, This month, Last month, or your own dates (up to 366 days). Impossible or missing dates show a message and fall back to the last 7 days.
+- **Sales summary:** net sales, orders, average order, item sales, discounts and delivery fees, each compared with the previous period of the same length (for months, the previous month). Sales use the dashboard rule: paid orders that weren’t cancelled, by the day they were placed. A sales-by-day table (by month for periods over 62 days).
+- **Best and slow sellers:** items ranked by quantity sold with revenue and share (top 10, "Show all" for the rest), slow sellers, menu items not ordered at all, revenue by category, and add-ons sold. Items since removed from the menu are still counted and marked "no longer on the menu".
+- **Breakdowns:** by order type (Delivery, Pickup, Dine-in), by payment (Cash, Online), and cancellations: orders placed, cancelled with rate and value, orders still open, plus a warning when completed orders are still unpaid.
+- **Export and print:** "Export to Excel (CSV)" downloads a summary, an item list or an order list (opens correctly in Excel, including ₱ and accents). Cells that a spreadsheet could run as formulas are neutralized. Each export is recorded in the audit log. "Print" gives a clean page without the menu or buttons.
+- Code: `src/services/ReportService.php`, `public/admin/reports.php`, `public/assets/js/reports.js`. Tests: `tests/report_test.php`.
+
+## Map services you can switch, Leaflet served from the site (2026-12-05)
+
+- **Leaflet is served from the site** (`public/assets/vendor/leaflet/`, version 1.9.4, files checked against the official checksums). Maps no longer depend on unpkg.com, and unpkg has been removed from the Content-Security-Policy. Every map page now loads it through `src/includes/map_config.php` (`map_styles()`, `map_scripts()`).
+- **Delivery distances can use OpenRouteService.** When `ORS_API_KEY` is set, it is tried first, then OSRM (`OSRM_URL`, or the free demo server), then the straight-line estimate, so checkout never stops. The key is sent in a header, never in a URL.
+- **Map images can come from MapTiler** (`MAPTILER_API_KEY`), or from any https tile address (`MAP_TILE_URL` + `MAP_TILE_ATTRIBUTION`). Without these, OpenStreetMap is used as before.
+- **The installer has an optional "Maps" section** for both keys, so re-running it doesn't wipe them. DEPLOY.md explains how to get free keys.
+- **The menu page's delivery-area check and the walk-in (POS) map** now get distance and fee from the new `GET /api/delivery/estimate.php` (20 checks a minute per visitor). They used to call the OSRM demo server from the browser. Their estimates now match checkout exactly, including the outage fallback. OSRM was removed from the browser's allowed connections.
+- New tests: `tests/map_config_test.php`, plus provider tests in `tests/delivery_estimate_test.php`.
+
+## Route maps for riders and customers, alert chime (2026-12-05)
+
+- **Riders see the route on each delivery card:** a map from the kitchen (R) to the customer (⌂), the road route the fee was based on, and the distance and travel time. "Open in Maps" stays for turn-by-turn directions. Maps survive the 15-second refresh without losing the rider's zoom.
+- **Customers can track their delivery:** while an order is out for delivery, the order card shows "Out for delivery with Juan" (first name only), "Arriving around 10:20 PM · about 5 min left" (updated every 30 seconds), and the route map.
+- **Travel times use the slower of two estimates:** the routing service's figure (car speed) and a motorbike estimate (25 km/h, at least 5 minutes), so customers aren't promised too much.
+- **Route storage:** the route is saved on the order when it is placed, in new column `orders.delivery_route_json` (migration `20261205_add_delivery_route.sql`, also added by the installer). Older orders, and orders placed while the routing service was down, show a dashed straight line instead.
+- **Bell chime and pop-ups:** the bell plays a short chime when something needing action appears, such as a new order, a late order, or a delivery waiting for a rider. It also works when the tab isn't in front. "Turn on pop-ups" in the bell panel enables browser notifications, shown when the tab is in the background; clicking one opens the right page. "Sound on/off" is remembered per browser. Loading a page never chimes, and on the kitchen board the bell doesn't repeat the board's own new-order beep. Pop-ups need HTTPS.
+- **Fixed:** on phones, order cards on "Your orders" were wider than the screen, because the delivery progress bar stretched the whole page sideways. Now only the progress bar scrolls.
+- New shared files: `public/assets/js/route-map.js` and `public/assets/css/route-map.css`. Route save/read tests are in `tests/delivery_estimate_test.php`.
+
+## Delivery route line on the checkout map (2026-12-05)
+
+- **The checkout map now draws the route from the kitchen to the customer's pin**, along the roads the distance and fee are based on, and zooms to show the whole trip. It re-zooms only when the pin moves, so changing a promo or the cart doesn't undo the customer's own zoom.
+- If the routing service (OSRM) is down and the distance is estimated, a dashed straight line is shown instead. The line is removed for Pickup and Dine-in.
+- `DeliveryService` asks OSRM for the route shape and returns it as `route_path` in the checkout quote. Long routes are cut to 300 points. Covered in `tests/delivery_estimate_test.php`.
+
+## Working notifications bell (2026-12-05)
+
+- **The bell in the admin and kitchen top bar now shows live alerts** instead of a fixed message. Alerts: orders waiting over 10 minutes, deliveries ready for a rider (marked urgent when no rider is available), new orders to confirm, and orders ready for pickup. Admins also see low-stock ingredients and cash still to collect from riders. Each alert links to the page where it can be handled.
+- A red badge counts the items that need action. Pickup and cash reminders don't count toward it. The list refreshes every 30 seconds, when the bell is opened, and when the tab becomes visible again.
+- On phones the panel spans the top bar instead of running off the screen.
+- The alerts come from `src/includes/admin_notifications.php` and `GET /api/admin/notifications.php` (staff and admin only). Polling doesn't count as activity, so an idle tab still signs out after 30 minutes.
+
+## Bug fixes from the system review (2026-12-05)
+
+- **Counter cash orders now count as revenue.** Completing a takeout or dine-in cash order on the kitchen board now marks it paid, so it appears in the dashboard revenue. Older completed orders are corrected by migration `20261205_fix_proof_fk_and_counter_payments.sql` (also run by the installer).
+- **Reassign a delivery.** Kitchen cards for orders out for delivery have **Reassign rider**, which lists the other available riders with their workload. The old rider loses access and the new one sees the order. Each reassignment is logged, and delivery times are measured from the latest assignment.
+- **A rider carrying deliveries can't be deactivated** (or have their role changed) until those deliveries are reassigned. Before, their orders could get stuck for good.
+- **The server checks status changes itself** instead of relying on the kitchen screen: a delivery can't be sent out without a rider, and takeout or dine-in orders can't be sent out at all. The rules are in `src/services/OrderStatusRules.php`.
+- **Delivery checkout survives a map-service outage.** If OSRM fails, the distance is estimated as straight-line distance × 1.3, and the 15 km service-area limit still applies.
+- **The Team page reaches every account.** Search and role filtering now run on the whole database, with 50 accounts per page, and team members are listed before customers. It used to show only the newest 300 accounts.
+- **Deleting an order also deletes its delivery proof.** The rider link deliberately still blocks deletion: riders are deactivated, not deleted.
+- **New tests:** `tests/order_status_rules_test.php` and `tests/delivery_estimate_test.php`.
+
+## Kitchen and rider workflow (2026-12-05)
+
+- **Rider workload on the kitchen board:** "Assign rider" lists each rider with their active delivery count ("free", "1 active delivery"), least busy first, with a ★ on the least busy rider. Riders on a break appear greyed out with minutes left. The list refreshes on every poll. Dispatched orders show which rider has them.
+- **Break timer:** Riders tap **Break** in the header and pick 15, 30, 45 or 60 minutes. While the break runs, the header shows a live countdown and "Back at" time, and the kitchen can't assign them (enforced in `update-status.php`). When the time is up they're Online again automatically. This is decided by the database clock (`users.rider_break_until`, migration `20261205_add_rider_break_until.sql`, also added by the installer), so it works even if the phone is off. "End break" stops it early. The shared rules live in `src/includes/rider_availability.php`.
+- **Delivery history:** Today / Last 7 days / Last 30 days / All time filters. Four stats: deliveries, average delivery time, cash collected, and cash still to remit (all time). Deliveries are grouped by day, and each card shows the address, item count, delivery time and payment status, with "View proof photo" (riders can open only their own). "Show older deliveries" loads 20 at a time.
+- **Phones:** the rider header now hides the name and status note below 560 px. The old ≤430 px rule never applied because it was nested inside a desktop media query.
+
+## Finished half-built features (2026-12-05)
+
+- **Category order is saved:** Dragging or using the arrow buttons on Admin → Menu now saves the order to `categories.sort_order` automatically (one request per burst of changes). The customer menu shows categories in that order. If saving fails, the previous order is restored.
+- **Rider Online/Offline is saved on the server:** New column `users.rider_online` (migration `20261205_add_rider_online.sql`; the InfinityFree installer adds it to existing databases). Riders switch it from the header, and it is saved through `POST /api/deliveries/availability.php`. Offline riders are hidden from the kitchen board's "Assign rider" list (refreshed on every poll), and `update-status.php` refuses to assign them. Going offline does not take away deliveries already assigned.
+- **Menu photo upload:** The add and edit item dialogs accept a JPG, PNG or WebP photo up to 5 MB, or an HTTPS link as before. Photos are stored in `public/uploads/menu/` with random names. Replaced or deleted photos are removed. The upload checks live in `src/includes/image_upload.php`, which delivery-proof uploads now use too. `public/uploads/.htaccess` blocks scripts in that folder, and the build script leaves local uploads out of the package.
+
+
+## Rider portal — steps 1–2
+
+- **Shared rider layout:** Added a dedicated charcoal header, name and device-only availability preference, mobile-safe Deliveries/History/Profile tabs, shared rider tokens, cards, buttons, dialogs, and toasts. Rider pages avoid the public navigation, cart, footer, and chat.
+- **Deliveries:** Reworked the active delivery list for mobile, with live/manual refresh, new-assignment sound/vibration and mute, expandable order items, COD/paid labels, a progress stepper, call/Maps/copy actions, and a confirm-plus-proof-photo flow using the existing completion endpoint.
+
+### Rider assumptions and missing data
+
+- Only `public/rider/deliveries.php` exists; rider profile remains on the existing `/profile.php` route. No route was added.
+- ~~Online/Offline was device-local.~~ Superseded 2026-12-05: it is now saved on the server and controls assignment.
+- The current API returns active `out_for_delivery` orders and status-history timestamps; sorting uses the dispatch (`out_for_delivery`) timestamp, with order creation time as fallback. Pickup is not separately recorded, so the stepper marks that step as untracked.
+- Completed-delivery history and remittance totals are not returned by the rider API. The History tab is a placeholder until an existing-data endpoint can provide completed deliveries, completion times, and COD remittance status.
+
+## Owner workspace
+
+- **Shared workspace:** Added the responsive admin/chef shell, sidebar, top bar, profile menu, toast region, and shared design tokens/components. Admin pages no longer use the public footer or chat widget.
+- **Dashboard:** Added greeting, actionable alerts, KPI cards, revenue chart/empty state, compact ingredient forecast with details, and COD remittance state.
+- **Kitchen board:** Added live status, elapsed timers, wait/late indicators, sound/mute and large-text controls, and per-column empty/loading states.
+- **Inventory:** Prioritized critical/low stock, added level meters, search/status filters, row actions, stock-movement drawer, and collapsible recipe/activity sections.
+- **Menu:** Added searchable/filterable menu cards, availability switches, item dialogs with image preview, and category/add-on management with delete confirmation.
+- **Team:** Added account search/role filters, inline role badges, autosave feedback, and administrator-change confirmation.
+- **Settings & audit:** Grouped store settings into tabs, added the open-for-orders switch, audit filters/readable activity descriptions, and grouped promotions.
+- **Profile & accessibility:** Added password visibility controls and a strength hint; improved responsive layouts, keyboard focus, dialog behavior, and live feedback.
+- **Public navigation:** Corrected the section highlight so it follows the content currently in view.
+
+## Assumptions and limitations
+
+- The kitchen board is served at `public/staff/kitchen-board.php`; there is no separate `/chef` route in this project.
+- Category reordering is a local preview only because the current backend has no category-sort action. Existing form actions, field names, routes, and database schema are retained.
+- Settings form validation remains authoritative on the server; the tabbed form bypasses browser-native validation so hidden required fields do not block saving.
