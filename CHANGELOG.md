@@ -1,5 +1,38 @@
 # Rice Mo’To UI changelog
 
+## No admin page runs SQL itself any more (2026-12-11)
+
+**For developers.** Nothing changes for owners or staff. The new tests below were written first, passed on the old code, and still pass.
+- **`AuditLog::record()`** adds an activity log entry. The timesheet export (`admin/staff.php`) and report exports (`admin/reports.php`) now use it. The details they save are the same.
+- **`ShiftService::personName()`** gives the name shown in "Sam is timed in."
+- **`SettingsService::overview()`** gives the store settings, the promos with their use counts, and the menu items for homepage favorites.
+- **`MenuCatalogService::overview()`** gives menu items, categories and add-ons.
+- **New tests**, which run over HTTP:
+  - `AdminStaffTest` covers timing in and out, adding, correcting and deleting entries, refusals, keeping filters after a change, and the timesheet export with its log entry.
+  - `AdminReportsTest` covers each CSV export and its log entry.
+  - `AdminMenuTest` and `AdminSettingsTest` each gain a test of what their page lists.
+
+## Team accounts and profile moved into services (2026-12-11)
+
+**For developers.** Nothing changes for customers, staff or owners. The new tests below were written first, passed on the old code, and still pass.
+- **`TeamAccountService`** gains two methods.
+  - `updateAccess()` changes an account's role and turns its access on or off. It still refuses to remove your own admin access, to leave no active admin, or to change a rider who is still carrying deliveries.
+  - `listAccounts()` gives the searchable, paged account list.
+  - `TeamAccountService::ALL_ROLES` lists every role. `admin/users.php` no longer runs SQL itself.
+- **`ProfileService`** handles name and phone, order update emails, and changing the password. It also reports whether the account has a password and whether it wants order emails. Field errors come back together so the page can show each one next to its field. `profile.php` only keeps the session in step.
+- **New tests**, which run over HTTP:
+  - `AdminUsersTest` covers role and access changes, sign-out of a changed account, the refusals, team-first ordering, search, the role filter and pages.
+  - `ProfileTest` covers details, field errors, order emails, password change with other sessions signed out, a team member's first password, and Google accounts that have no password.
+
+## Inventory and dashboard queries moved into services (2026-12-11)
+
+**For developers.** Nothing changes for owners or staff. The new tests below were written first, passed on the old code, and still pass.
+- **`IngredientCatalogService`** now holds deleting an unused ingredient, saving menu-item and add-on recipes, and loading the inventory page's lists, ordered most urgent first. `IngredientCatalogService::stockStatus()` says whether an ingredient is critical, low or healthy. Before, this code sat in `admin/inventory.php`, which now only picks the action and shows the result, like `admin/menu.php`.
+- **`DashboardService::summary()`** now gives the owner dashboard's figures: revenue and completed orders for today and yesterday, active orders, cash riders still hold, the 7-day revenue chart, and refunds to make by hand. `admin/dashboard.php` no longer runs SQL itself.
+- **New tests**, which run over HTTP:
+  - `AdminInventoryTest` covers ingredient deletion and the uses that block it, recipe saving with its limits, page order and access.
+  - `AdminDashboardTest` covers each dashboard figure, an empty store, and access.
+
 ## Order, settings and menu rules moved into services (2026-12-11)
 
 **For developers.** Nothing changes for customers or staff. The same 46 order, payment and access tests pass before and after the move.

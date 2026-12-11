@@ -5,8 +5,7 @@ require_once __DIR__ . '/../../src/includes/bootstrap.php';
 // Staff & attendance: who is working now, and everyone's time in / time out.
 $admin = require_role(['admin']);
 $adminId = (int)$admin['id'];
-$pdo = db();
-$shifts = new ShiftService($pdo);
+$shifts = new ShiftService(db());
 
 /** Rebuilds a page address from known filters only (also used to return after a change). */
 $cleanQuery = static function (array $input): array {
@@ -25,12 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     parse_str((string)($_POST['return_query'] ?? ''), $returnInput);
     $returnQuery = $cleanQuery($returnInput);
-    $nameOf = static function (?int $userId) use ($pdo): string {
-        if (!$userId) return '';
-        $stmt = $pdo->prepare('SELECT name FROM users WHERE id=?');
-        $stmt->execute([$userId]);
-        return (string)($stmt->fetchColumn() ?: '');
-    };
+    $nameOf = static fn (?int $userId): string => $userId ? $shifts->personName($userId) : '';
     try {
         $action = (string)($_POST['action'] ?? '');
         $userId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
@@ -94,8 +88,8 @@ if (($_GET['export'] ?? null) === 'timesheet') {
             $csv[] = [$person['name'], ucfirst($person['role']), $person['days'], $person['shifts'], ShiftService::hoursDecimal($person['seconds']),
                 ShiftService::hoursDecimal($person['average']), $person['open']];
         }
-        $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,'timesheet_exported','report',NULL,JSON_OBJECT('from',?,'to',?,'person',?))")
-            ->execute([$adminId, $period->from->format('Y-m-d'), $period->to->format('Y-m-d'), $personFilter]);
+        AuditLog::record(db(), $adminId, 'timesheet_exported', 'report', null,
+            ['from' => $period->from->format('Y-m-d'), 'to' => $period->to->format('Y-m-d'), 'person' => $personFilter]);
     } catch (Throwable $e) {
         report_error($e);
         http_response_code(500);

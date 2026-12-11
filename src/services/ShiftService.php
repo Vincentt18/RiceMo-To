@@ -27,6 +27,14 @@ final class ShiftService
 
     // ---------- One person ----------
 
+    /** The account's name, or '' if there is no such account. */
+    public function personName(int $userId): string
+    {
+        $stmt = $this->pdo->prepare('SELECT name FROM users WHERE id=?');
+        $stmt->execute([$userId]);
+        return (string)($stmt->fetchColumn() ?: '');
+    }
+
     /** @return array{on_shift:bool,shift_id:?int,since:?string,seconds:int,today_seconds:int,long:bool} */
     public function status(int $userId): array
     {

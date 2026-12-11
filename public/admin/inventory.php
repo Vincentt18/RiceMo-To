@@ -2,98 +2,26 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $user = require_role(['admin']);
-$pdo = db();
 $error = '';
 $notice = '';
+$catalog = new IngredientCatalogService(db(), (int)$user['id']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // The work is in IngredientCatalogService; this page only picks the action and shows the result.
     try {
         verify_csrf();
-        $action = (string)($_POST['action'] ?? 'save_recipe');
-        if ($action === 'delete_ingredient') {
-            $ingredientId = filter_var($_POST['ingredient_id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$ingredientId) throw new InvalidArgumentException('Choose a valid ingredient to delete.');
-            $pdo->beginTransaction();
-            $ingredientCheck = $pdo->prepare('SELECT id FROM ingredients WHERE id=? FOR UPDATE');
-            $ingredientCheck->execute([$ingredientId]);
-            if (!$ingredientCheck->fetch()) throw new DomainException('Ingredient not found.');
-
-            $referenceCheck = $pdo->prepare(
-                'SELECT
-                    (SELECT COUNT(*) FROM recipes WHERE ingredient_id=?) AS menu_recipes,
-                    (SELECT COUNT(*) FROM addon_recipes WHERE ingredient_id=?) AS addon_recipes,
-                    (SELECT COUNT(*) FROM inventory_logs WHERE ingredient_id=?) AS stock_history'
-            );
-            $referenceCheck->execute([$ingredientId, $ingredientId, $ingredientId]);
-            $references = $referenceCheck->fetch();
-            if ((int)$references['stock_history'] > 0) {
-                throw new DomainException('This ingredient has stock history and cannot be deleted.');
-            }
-            if ((int)$references['menu_recipes'] > 0 || (int)$references['addon_recipes'] > 0) {
-                throw new DomainException('Remove this ingredient from all menu and add-on recipes before deleting it.');
-            }
-
-            $pdo->prepare('DELETE FROM ingredients WHERE id=?')->execute([$ingredientId]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'ingredient_deleted','ingredient',?)")->execute([$user['id'], $ingredientId]);
-            $pdo->commit();
-            $notice = 'Ingredient deleted.';
-        } elseif ($action === 'save_recipe') {
-            $kind = (string)($_POST['recipe_kind'] ?? 'menu');
-            if(!in_array($kind,['menu','addon'],true)) throw new InvalidArgumentException('Choose a valid recipe type.');
-            $ownerField = $kind === 'addon' ? 'addon_id' : 'menu_item_id';
-            $ownerTable = $kind === 'addon' ? 'addons' : 'menu_items';
-            $recipeTable = $kind === 'addon' ? 'addon_recipes' : 'recipes';
-            $entityType = $kind === 'addon' ? 'addon' : 'menu_item';
-            $menuId = filter_var($_POST[$ownerField] ?? null,FILTER_VALIDATE_INT);
-            $recipeInput = $_POST['recipe'] ?? [];
-            if (!$menuId || !is_array($recipeInput)) throw new InvalidArgumentException('Choose a valid menu item and recipe quantities.');
-            $pdo->beginTransaction();
-            $menuCheck=$pdo->prepare("SELECT id FROM $ownerTable WHERE id=? FOR UPDATE");
-            $menuCheck->execute([$menuId]);
-            if (!$menuCheck->fetch()) throw new DomainException('Recipe owner not found.');
-            $pdo->prepare("DELETE FROM $recipeTable WHERE $ownerField=?")->execute([$menuId]);
-            $insert=$pdo->prepare("INSERT INTO $recipeTable ($ownerField,ingredient_id,quantity) VALUES (?,?,?)");
-            foreach($recipeInput as $ingredientId=>$rawQuantity){
-                $ingredientId=filter_var($ingredientId,FILTER_VALIDATE_INT);
-                $quantity=filter_var($rawQuantity,FILTER_VALIDATE_FLOAT);
-                if(!$ingredientId||$quantity===false||!is_finite($quantity)||$quantity<0) throw new InvalidArgumentException('Recipe amounts must be zero or a positive quantity.');
-                if($quantity>1000000) throw new InvalidArgumentException('Recipe amounts can be at most 1,000,000. Check for an extra zero.');
-                $quantity=round($quantity,3);
-                if($quantity>0) $insert->execute([$menuId,$ingredientId,$quantity]);
-            }
-            $pdo->prepare('INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,?,?,?)')->execute([$user['id'],'recipe_updated',$entityType,$menuId]);
-            $pdo->commit();
-            $notice='Recipe saved.';
-        } else {
-            throw new InvalidArgumentException('Choose a valid inventory action.');
-        }
+        $notice = match ((string)($_POST['action'] ?? 'save_recipe')) {
+            'delete_ingredient' => $catalog->deleteIngredient($_POST),
+            'save_recipe' => $catalog->saveRecipe($_POST),
+            default => throw new InvalidArgumentException('Choose a valid inventory action.'),
+        };
     } catch (InvalidArgumentException|DomainException $e) {
-        if($pdo->inTransaction())$pdo->rollBack();
-        $error=$e->getMessage();
-    } catch(Throwable $e) {
-        if($pdo->inTransaction())$pdo->rollBack();
+        $error = $e->getMessage();
+    } catch (Throwable $e) {
         report_error($e);
-        $error='Unable to save recipe quantities.';
+        $error = 'Unable to save recipe quantities.';
     }
 }
-$ingredients = $pdo->query('SELECT id,name,unit,quantity,low_stock_threshold FROM ingredients ORDER BY name')->fetchAll();
-$stockStatus = static function (array $ingredient): string {
-    $quantity = (float)$ingredient['quantity'];
-    $threshold = (float)$ingredient['low_stock_threshold'];
-    if ($quantity <= 0 || ($threshold > 0 && $quantity <= $threshold * 0.5)) return 'critical';
-    if ($quantity <= $threshold) return 'low';
-    return 'healthy';
-};
-$stockPriority = ['critical' => 0, 'low' => 1, 'healthy' => 2];
-usort($ingredients, static fn(array $a, array $b): int => ($stockPriority[$stockStatus($a)] <=> $stockPriority[$stockStatus($b)]) ?: strcasecmp($a['name'], $b['name']));
-$menuItems = $pdo->query('SELECT id,name FROM menu_items ORDER BY name')->fetchAll();
-$addons = $pdo->query('SELECT id,name FROM addons ORDER BY name')->fetchAll();
-$recipeRows = $pdo->query('SELECT menu_item_id,ingredient_id,quantity FROM recipes')->fetchAll();
-$recipes = [];
-foreach($recipeRows as $recipeRow) $recipes[(int)$recipeRow['menu_item_id']][(int)$recipeRow['ingredient_id']] = (float)$recipeRow['quantity'];
-$addonRecipeRows=$pdo->query('SELECT addon_id,ingredient_id,quantity FROM addon_recipes')->fetchAll();
-$addonRecipes=[];
-foreach($addonRecipeRows as $recipeRow)$addonRecipes[(int)$recipeRow['addon_id']][(int)$recipeRow['ingredient_id']]=(float)$recipeRow['quantity'];
-$logs = $pdo->query('SELECT l.action,l.quantity,l.note,l.created_at,i.name,u.name AS user_name FROM inventory_logs l JOIN ingredients i ON i.id=l.ingredient_id LEFT JOIN users u ON u.id=l.user_id ORDER BY l.created_at DESC LIMIT 20')->fetchAll();
+['ingredients' => $ingredients, 'menuItems' => $menuItems, 'addons' => $addons, 'recipes' => $recipes, 'addonRecipes' => $addonRecipes, 'logs' => $logs] = $catalog->overview();
 $pageTitle = 'Inventory — Rice Mo’To';
 $showAdminConfirm = true;
 $adminUser = $user;
@@ -121,7 +49,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
           <?php foreach ($ingredients as $ingredient):
               $quantity = (float)$ingredient['quantity'];
               $threshold = (float)$ingredient['low_stock_threshold'];
-              $status = $stockStatus($ingredient);
+              $status = IngredientCatalogService::stockStatus($ingredient);
               $statusLabel = ['critical' => 'Critical', 'low' => 'Low', 'healthy' => 'Healthy'][$status];
               $level = $threshold > 0 ? (int)min(100, max(0, round(($quantity / $threshold) * 100))) : ($quantity > 0 ? 100 : 0);
           ?>

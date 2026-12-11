@@ -22,6 +22,21 @@ final class MenuCatalogService
     {
     }
 
+    /**
+     * Everything the menu page shows: menu items by name with their category name (null when
+     * uncategorized), categories in menu order and add-ons by name.
+     *
+     * @return array{items: list<array<string, mixed>>, categories: list<array<string, mixed>>, addons: list<array<string, mixed>>}
+     */
+    public function overview(): array
+    {
+        return [
+            'items' => $this->pdo->query('SELECT m.*,c.name AS category FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id ORDER BY m.name')->fetchAll(),
+            'categories' => $this->pdo->query('SELECT id,name FROM categories ORDER BY sort_order')->fetchAll(),
+            'addons' => $this->pdo->query('SELECT id,name,price,is_available FROM addons ORDER BY name')->fetchAll(),
+        ];
+    }
+
     /** @param array<string, mixed> $form category_order: every category id, in the new order */
     public function reorderCategories(array $form): string
     {

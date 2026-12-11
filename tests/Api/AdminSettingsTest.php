@@ -208,6 +208,45 @@ final class AdminSettingsTest extends ApiTestCase
         self::assertStringContainsString('<option value="promo_created">Promo created</option>', $page->body);
     }
 
+    public function testListsPromosWithUsesAndTheMenuForFavorites(): void
+    {
+        $admin = $this->signedIn('admin');
+        $insert = $this->env->db->prepare("INSERT INTO promos (code,discount_type,discount_value,max_uses,active) VALUES (?,'fixed',20,100,?)");
+        foreach ([['ZETA', 1], ['ALPHA', 0], ['BETA', 1]] as [$code, $active]) {
+            $insert->execute([$code, $active]);
+        }
+        $order = $this->env->db->prepare("INSERT INTO orders (order_number,order_type,status,subtotal,total,customer_name,customer_phone,promo_code) VALUES (?,'takeout',?,100,80,'Juan',?,'BETA')");
+        foreach ([['RM-B1', 'completed'], ['RM-B2', 'pending'], ['RM-B3', 'cancelled']] as [$number, $status]) {
+            $order->execute([$number, $status, self::PHONE]);
+        }
+        $this->env->db->exec("UPDATE menu_items SET is_featured=1");
+
+        $page = $admin->get(self::PAGE);
+        $this->assertStatus(200, $page);
+        preg_match_all('/<td data-label="Code"><b>(.*?)<\/b><\/td>/', $page->body, $codes);
+        self::assertSame(['BETA', 'RICE10', 'ZETA', 'ALPHA'], $codes[1], 'Active promos first (RICE10 is seeded), then by code');
+        self::assertMatchesRegularExpression('/<b>BETA<\/b>.*?<td data-label="Usage">2 \/ 100 total/s', $page->body, 'Cancelled orders do not count as uses');
+        self::assertMatchesRegularExpression('/<b>ZETA<\/b>.*?<td data-label="Usage">0 \/ 100 total/s', $page->body);
+
+        preg_match_all('/name="fan_favorites\[\]" value="(\d+)" checked/', $page->body, $favorites);
+        self::assertNotEmpty($favorites[1]);
+        self::assertSame($this->featured(), $this->sortedInts($favorites[1]), 'Every menu item is listed, featured ones ticked');
+        self::assertStringContainsString('More than three items are currently featured', $page->body);
+        $address = htmlspecialchars((string)$this->value('SELECT address FROM store_settings WHERE id=1'), ENT_QUOTES, 'UTF-8');
+        self::assertStringContainsString('name="address" value="' . $address . '"', $page->body);
+    }
+
+    /**
+     * @param list<string> $values
+     * @return list<int>
+     */
+    private function sortedInts(array $values): array
+    {
+        $ints = array_map('intval', $values);
+        sort($ints);
+        return $ints;
+    }
+
     /** @return list<int> */
     private function featured(): array
     {

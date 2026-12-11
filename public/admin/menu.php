@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $adminUser = require_role(['admin']);
-$pdo = db();
+$catalog = new MenuCatalogService(db(), (int)$adminUser['id']);
 $error = '';
 $notice = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -13,7 +13,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new InvalidArgumentException('That photo is too large to upload. Choose an image under 5 MB.');
         }
         verify_csrf();
-        $catalog = new MenuCatalogService($pdo, (int)$adminUser['id']);
         $photo = $_FILES['image_file'] ?? null;
         $notice = match ((string)($_POST['action'] ?? 'save')) {
             'save' => $catalog->saveMenuItem($_POST, is_array($photo) ? $photo : null),
@@ -32,9 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Unable to save that change. Check for duplicate names or try again.';
     }
 }
-$items=$pdo->query('SELECT m.*,c.name AS category FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id ORDER BY m.name')->fetchAll();
-$categories=$pdo->query('SELECT id,name FROM categories ORDER BY sort_order')->fetchAll();
-$addons=$pdo->query('SELECT id,name,price,is_available FROM addons ORDER BY name')->fetchAll();
+['items' => $items, 'categories' => $categories, 'addons' => $addons] = $catalog->overview();
 $csrf=csrf_token();
 $pageTitle='Menu management — Rice Mo’To';
 $showAdminConfirm=true;

@@ -19,6 +19,8 @@ $profilePhone = (string)($user['phone'] ?? '');
 $firstPasswordSet = false;
 $homeForRole = ['admin' => ['/admin/dashboard.php', 'Go to the dashboard'], 'staff' => ['/staff/kitchen-board.php', 'Go to the kitchen board'], 'rider' => ['/rider/deliveries.php', 'Go to your deliveries']][$user['role']] ?? ['/index.php', 'Go to the menu'];
 
+$profile = new ProfileService(db());
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $formAction = (string)($_POST['form_action'] ?? '');
     try {
@@ -29,118 +31,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($formAction === 'profile') {
-            $profileName = trim((string)($_POST['name'] ?? ''));
-            $profilePhone = trim((string)($_POST['phone'] ?? ''));
-            if ($profileName === '') {
-                $fieldErrors['name'] = 'Enter your name.';
-            } elseif (strlen($profileName) > 120) {
-                $fieldErrors['name'] = 'Your name must be 120 characters or fewer.';
-            }
-            if ($profilePhone !== '') {
-                try {
-                    $profilePhone = CheckoutQuoteService::normalizePhilippinePhone($profilePhone);
-                } catch (InvalidArgumentException $e) {
-                    $fieldErrors['phone'] = $e->getMessage();
-                }
-            }
+            ['name' => $profileName, 'phone' => $profilePhone, 'errors' => $fieldErrors] =
+                $profile->updateDetails((int)$user['id'], (string)($_POST['name'] ?? ''), (string)($_POST['phone'] ?? ''));
             if (!$fieldErrors) {
-                $pdo = db();
-                $pdo->prepare('UPDATE users SET name=?,phone=? WHERE id=?')
-                    ->execute([$profileName, $profilePhone !== '' ? $profilePhone : null, (int)$user['id']]);
                 $user['name'] = $profileName;
                 $user['phone'] = $profilePhone !== '' ? $profilePhone : null;
                 $_SESSION['user'] = $user;
                 $notice = 'Profile updated.';
             }
         } elseif ($formAction === 'notifications' && $user['role'] === 'customer') {
-            $wantsEmails = ($_POST['order_emails'] ?? '') === '1' ? 1 : 0;
-            try {
-                db()->prepare('UPDATE users SET order_emails=? WHERE id=?')->execute([$wantsEmails, (int)$user['id']]);
-            } catch (PDOException $e) {
-                if ($e->getCode() !== '42S22') throw $e;
-                throw new InvalidArgumentException('This setting will be available after the site’s next update.');
-            }
+            $wantsEmails = ($_POST['order_emails'] ?? '') === '1';
+            $profile->setOrderEmails((int)$user['id'], $wantsEmails);
             $notice = $wantsEmails ? 'Order update emails are on.' : 'Order update emails are off. You’ll still get the email codes you need to sign in.';
         } elseif ($formAction === 'password') {
-            $currentPassword = (string)($_POST['current_password'] ?? '');
-            $newPassword = (string)($_POST['new_password'] ?? '');
-            $confirmPassword = (string)($_POST['confirm_password'] ?? '');
-            if ($currentPassword === '') {
-                $fieldErrors['current_password'] = 'Enter your current password.';
-            }
-            if (preg_match_all('/./us', $newPassword) < 10) {
-                $fieldErrors['new_password'] = 'Use at least 10 characters.';
-            }
-            if (!hash_equals($newPassword, $confirmPassword)) {
-                $fieldErrors['confirm_password'] = 'The new passwords do not match.';
-            }
-
-            if (!$fieldErrors) {
-                $pdo = db();
-                $pdo->beginTransaction();
-                $stmt = $pdo->prepare('SELECT password_hash,is_active FROM users WHERE id=? FOR UPDATE');
-                $stmt->execute([(int)$user['id']]);
-                $account = $stmt->fetch();
-                if (!$account || !(int)$account['is_active'] || !is_string($account['password_hash']) || !password_verify($currentPassword, $account['password_hash'])) {
-                    $fieldErrors['current_password'] = 'Your current password is incorrect.';
-                    $pdo->rollBack();
-                } elseif (password_verify($newPassword, $account['password_hash'])) {
-                    $fieldErrors['new_password'] = 'Choose a new password that is different from your current one.';
-                    $pdo->rollBack();
-                } else {
-                    $update = $pdo->prepare('UPDATE users SET password_hash=?,auth_version=auth_version+1 WHERE id=?');
-                    $update->execute([password_hash($newPassword, PASSWORD_DEFAULT), (int)$user['id']]);
-                    if (must_change_password($user)) {
-                        $pdo->prepare('UPDATE users SET must_change_password=0 WHERE id=?')->execute([(int)$user['id']]);
-                        $user['must_change_password'] = 0;
-                        $firstPasswordSet = true;
-                    }
-                    $pdo->commit();
-                    session_regenerate_id(true);
-                    $user['auth_version'] = (int)$user['auth_version'] + 1;
-                    $_SESSION['user'] = $user;
-                    $_SESSION['last_activity_at'] = time();
-                    $notice = $firstPasswordSet ? 'Your password is saved. You’re all set.' : 'Password updated.';
-                }
+            $firstPasswordSet = must_change_password($user);
+            $fieldErrors = $profile->changePassword(
+                (int)$user['id'],
+                (string)($_POST['current_password'] ?? ''),
+                (string)($_POST['new_password'] ?? ''),
+                (string)($_POST['confirm_password'] ?? ''),
+                $firstPasswordSet
+            );
+            if ($fieldErrors) {
+                $firstPasswordSet = false;
+            } else {
+                // Stay signed in here; other sessions end because auth_version went up.
+                session_regenerate_id(true);
+                $user['must_change_password'] = 0;
+                $user['auth_version'] = (int)$user['auth_version'] + 1;
+                $_SESSION['user'] = $user;
+                $_SESSION['last_activity_at'] = time();
+                $notice = $firstPasswordSet ? 'Your password is saved. You’re all set.' : 'Password updated.';
             }
         } else {
             throw new InvalidArgumentException('Choose a profile action and try again.');
         }
     } catch (InvalidArgumentException $e) {
-        if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
         $generalError = $e->getMessage();
     } catch (Throwable $e) {
-        if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
         report_error($e);
         $generalError = 'We could not save your changes right now. Please try again.';
     }
 }
 
-// Accounts made with "Continue with Google" have no password until they set one with "Forgot password".
-$hasPassword = true;
-try {
-    $stmt = db()->prepare('SELECT password_hash IS NOT NULL FROM users WHERE id=?');
-    $stmt->execute([(int)$user['id']]);
-    $hasPassword = (bool)$stmt->fetchColumn();
-} catch (Throwable) {
-    $hasPassword = true;
-}
-
-// Order update emails (customers): on unless turned off. Older databases without the column: on.
-$orderEmails = true;
-if ($user['role'] === 'customer') {
-    try {
-        $stmt = db()->prepare('SELECT order_emails FROM users WHERE id=?');
-        $stmt->execute([(int)$user['id']]);
-        $orderEmails = (int)$stmt->fetchColumn() === 1;
-    } catch (Throwable) {
-        $orderEmails = true;
-    }
-}
+$hasPassword = $profile->hasPassword((int)$user['id']);
+$orderEmails = $user['role'] === 'customer' ? $profile->wantsOrderEmails((int)$user['id']) : true;
 
 $pageTitle = 'Profile — Rice Mo’To';
 $profilePasswordPage = true;
