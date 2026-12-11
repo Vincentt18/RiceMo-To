@@ -5,7 +5,56 @@ final class InventoryException extends RuntimeException {}
 
 final class InventoryService
 {
+    /** One manual change is capped so a typo (an extra zero, "1e9") can't wreck the count. */
+    public const MAX_ADJUSTMENT = 1000000;
+    /** The most ingredients.quantity (DECIMAL(12,3)) can hold. */
+    public const MAX_STOCK = 999999999.999;
+
     public function __construct(private PDO $pdo) {}
+
+    /**
+     * Records stock received ("stock_in") or thrown away ("wastage") for one ingredient, in its
+     * own transaction. Quantities are kept to 3 decimals. Returns the new stock level.
+     *
+     * @throws InvalidArgumentException|DomainException with a message safe to show
+     */
+    public function adjust(int $userId, int $ingredientId, string $action, float $quantity, string $note): float
+    {
+        if ($ingredientId < 1 || !is_finite($quantity) || !in_array($action, ['stock_in', 'wastage'], true)) {
+            throw new InvalidArgumentException('Choose a valid ingredient, positive quantity, and stock-in or wastage action');
+        }
+        $quantity = round($quantity, 3);
+        if ($quantity <= 0) {
+            throw new InvalidArgumentException('Enter a quantity of at least 0.001.');
+        }
+        if ($quantity > self::MAX_ADJUSTMENT) {
+            throw new InvalidArgumentException('That quantity is too large. One change can be at most 1,000,000. Check for an extra zero.');
+        }
+        $note = substr(trim($note), 0, 255);
+
+        return Transaction::run($this->pdo, function () use ($userId, $ingredientId, $action, $quantity, $note): float {
+            $stmt = $this->pdo->prepare('SELECT id,quantity FROM ingredients WHERE id=? FOR UPDATE');
+            $stmt->execute([$ingredientId]);
+            $ingredient = $stmt->fetch();
+            if (!$ingredient) {
+                throw new DomainException('Ingredient not found');
+            }
+            $current = (float)$ingredient['quantity'];
+            if ($action === 'wastage' && $current < $quantity) {
+                throw new DomainException('Wastage cannot exceed available stock');
+            }
+            $delta = $action === 'stock_in' ? $quantity : -$quantity;
+            if ($current + $delta > self::MAX_STOCK) {
+                throw new DomainException('That would put more in stock than the system can record. Check the quantity.');
+            }
+            $this->pdo->prepare('UPDATE ingredients SET quantity=quantity+? WHERE id=?')->execute([$delta, $ingredientId]);
+            $this->pdo->prepare('INSERT INTO inventory_logs (ingredient_id,user_id,action,quantity,note) VALUES (?,?,?,?,?)')
+                ->execute([$ingredientId, $userId, $action, $quantity, $note ?: null]);
+            $this->pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,JSON_OBJECT('quantity',?,'note',?))")
+                ->execute([$userId, 'inventory_' . $action, 'ingredient', $ingredientId, $quantity, $note]);
+            return round($current + $delta, 3);
+        });
+    }
 
     public function hasDeductionsForOrder(int $orderId): bool
     {

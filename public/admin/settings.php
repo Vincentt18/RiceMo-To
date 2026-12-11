@@ -1,175 +1,37 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
-require_role(['admin']);
-$pdo=db();$error='';$notice='';
-if($_SERVER['REQUEST_METHOD']==='POST'){
-    try{
+$adminUser = require_role(['admin']);
+$pdo = db();
+$error = '';
+$notice = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // The work is in SettingsService; this page only picks the action and shows the result.
+    try {
         verify_csrf();
-        $action=(string)($_POST['action']??'save_store_settings');
-        if($action==='save_fan_favorites'){
-            $selectedIds=$_POST['fan_favorites']??[];
-            if(!is_array($selectedIds)) throw new InvalidArgumentException('Choose up to three valid fan favorites.');
-            $selectedIds=array_map(static function($value): int {
-                $id=filter_var($value,FILTER_VALIDATE_INT);
-                if($id===false||$id<1) throw new InvalidArgumentException('Choose valid menu items for fan favorites.');
-                return $id;
-            },$selectedIds);
-            $selectedIds=array_values(array_unique($selectedIds));
-            if(count($selectedIds)>3) throw new InvalidArgumentException('Choose no more than three fan favorites.');
-
-            $pdo->beginTransaction();
-            if($selectedIds){
-                $placeholders=implode(',',array_fill(0,count($selectedIds),'?'));
-                $check=$pdo->prepare("SELECT id FROM menu_items WHERE id IN ($placeholders) FOR UPDATE");
-                $check->execute($selectedIds);
-                if(count($check->fetchAll(PDO::FETCH_COLUMN))!==count($selectedIds)) throw new InvalidArgumentException('One or more selected menu items no longer exist.');
-            }
-            $pdo->exec('UPDATE menu_items SET is_featured=0');
-            if($selectedIds){
-                $placeholders=implode(',',array_fill(0,count($selectedIds),'?'));
-                $pdo->prepare("UPDATE menu_items SET is_featured=1 WHERE id IN ($placeholders)")->execute($selectedIds);
-            }
-            $details=json_encode($selectedIds,JSON_THROW_ON_ERROR);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,'fan_favorites_updated','homepage',NULL,?)")->execute([current_user()['id'],$details]);
-            $pdo->commit();
-            $notice='Homepage fan favorites updated.';
-        }elseif($action==='save_store_settings'){
-            $address=trim((string)($_POST['address']??''));
-            $contactPhone=trim((string)($_POST['contact_phone']??''));
-            $contactEmail=trim((string)($_POST['contact_email']??''));
-            $openTimeInput=trim((string)($_POST['open_time']??''));
-            $closeTimeInput=trim((string)($_POST['close_time']??''));
-            $openTime=normalize_store_time_string($openTimeInput);
-            $closeTime=normalize_store_time_string($closeTimeInput);
-            $businessHours=format_business_hours_display($openTime,$closeTime);
-            $lat=filter_var($_POST['latitude']??null,FILTER_VALIDATE_FLOAT);
-            $lng=filter_var($_POST['longitude']??null,FILTER_VALIDATE_FLOAT);
-            $baseCents=Money::toCents((string)($_POST['base_delivery_fee']??''));
-            $rateCents=Money::toCents((string)($_POST['per_km_rate']??''));
-            $base=Money::fromCents($baseCents);
-            $rate=Money::fromCents($rateCents);
-            $max=filter_var($_POST['max_delivery_km']??null,FILTER_VALIDATE_FLOAT);
-            if($address===''||strlen($address)>255||$lat===false||$lat < -90||$lat>90||$lng===false||$lng < -180||$lng>180||$baseCents<0||$rateCents<0||$max===false||$max<=0) throw new InvalidArgumentException('Check your address, coordinates, and non-negative delivery settings.');
-            if($baseCents>1000000||$rateCents>1000000||$max>500) throw new InvalidArgumentException('Delivery fees can be at most ₱10,000 and the delivery distance at most 500 km.');
-            if(($contactPhone!==''&&(strlen($contactPhone)>32||!preg_match('/^[0-9+().\-\s]+$/D',$contactPhone)||!preg_match('/[0-9]/',$contactPhone)))||strlen($contactEmail)>190||($contactEmail!==''&&filter_var($contactEmail,FILTER_VALIDATE_EMAIL)===false)) throw new InvalidArgumentException('Check the phone and email. Phone numbers may contain digits, spaces, and common punctuation.');
-            if($openTime===null||$closeTime===null||$businessHours==='') throw new InvalidArgumentException('Choose valid opening and closing times.');
-            $pdo->beginTransaction();
-            $pdo->prepare('UPDATE store_settings SET is_open=?,address=?,contact_phone=?,contact_email=?,business_hours=?,open_time=?,close_time=?,latitude=?,longitude=?,base_delivery_fee=?,per_km_rate=?,max_delivery_km=? WHERE id=1')->execute([isset($_POST['is_open'])?1:0,$address,$contactPhone,$contactEmail,$businessHours,$openTime,$closeTime,$lat,$lng,$base,$rate,$max]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'store_settings_updated','store_settings',1)")->execute([current_user()['id']]);
-            $pdo->commit();
-            $notice='Store settings updated.';
-        }elseif($action==='save_promo'){
-            $code=strtoupper(trim((string)($_POST['code']??'')));
-            $discountType=(string)($_POST['discount_type']??'');
-            $discountValueCents=Money::toCents((string)($_POST['discount_value']??''));
-            $minimumOrderCents=Money::toCents((string)($_POST['minimum_order']??''));
-            $discountValue=Money::fromCents($discountValueCents);
-            $minimumOrder=Money::fromCents($minimumOrderCents);
-            $maxUses=filter_var($_POST['max_uses']??null,FILTER_VALIDATE_INT);
-            $maxUsesPerUser=filter_var($_POST['max_uses_per_user']??null,FILTER_VALIDATE_INT);
-            $startsAtInput=trim((string)($_POST['starts_at']??''));
-            $endsAtInput=trim((string)($_POST['ends_at']??''));
-            if(!preg_match('/^[A-Z0-9_-]{1,40}$/D',$code)) throw new InvalidArgumentException('Promo codes may contain only letters, numbers, hyphens, and underscores (up to 40 characters).');
-            if(!in_array($discountType,['fixed','percent'],true)||$discountValueCents<=0||($discountType==='percent'&&$discountValueCents>10000)||$minimumOrderCents<0) throw new InvalidArgumentException('Enter a valid discount and minimum order. Percentage discounts cannot exceed 100%.');
-            if($discountValueCents>10000000||$minimumOrderCents>10000000) throw new InvalidArgumentException('Discounts and minimum orders can be at most ₱100,000.');
-            if($maxUses===false||$maxUses<1||$maxUses>4294967295||$maxUsesPerUser===false||$maxUsesPerUser<1||$maxUsesPerUser>$maxUses) throw new InvalidArgumentException('Enter valid usage limits. The per-customer limit must be at least 1 and no greater than the total limit.');
-            $parsePromoDate=static function(string $value): ?string {
-                if($value==='') return null;
-                $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$value);
-                $dateIssues=DateTimeImmutable::getLastErrors();
-                if($date===false||($dateIssues!==false&&($dateIssues['warning_count']>0||$dateIssues['error_count']>0))||$date->format('Y-m-d\TH:i')!==$value) throw new InvalidArgumentException('Enter valid promo start and end times.');
-                return $date->format('Y-m-d H:i:s');
-            };
-            $startsAt=$parsePromoDate($startsAtInput);
-            $endsAt=$parsePromoDate($endsAtInput);
-            if($startsAt!==null&&$endsAt!==null&&$startsAt>$endsAt) throw new InvalidArgumentException('The promo end time must be after its start time.');
-            $duplicate=$pdo->prepare('SELECT id FROM promos WHERE code=?');
-            $duplicate->execute([$code]);
-            if($duplicate->fetchColumn()) throw new InvalidArgumentException('A promo with this code already exists.');
-            $pdo->beginTransaction();
-            $pdo->prepare('INSERT INTO promos (code,discount_type,discount_value,minimum_order,max_uses,max_uses_per_user,active,starts_at,ends_at) VALUES (?,?,?,?,?,?,?,?,?)')
-                ->execute([$code,$discountType,$discountValue,$minimumOrder,$maxUses,$maxUsesPerUser,isset($_POST['promo_active'])?1:0,$startsAt,$endsAt]);
-            $promoId=(int)$pdo->lastInsertId();
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'promo_created','promo',?)")->execute([current_user()['id'],$promoId]);
-            $pdo->commit();
-            $notice='Promo created.';
-        }elseif($action==='toggle_promo'){
-            $promoId=filter_var($_POST['promo_id']??null,FILTER_VALIDATE_INT);
-            $active=filter_var($_POST['active']??null,FILTER_VALIDATE_INT);
-            if($promoId===false||$promoId<1||!in_array($active,[0,1],true)) throw new InvalidArgumentException('Choose a valid promo status.');
-            $pdo->beginTransaction();
-            $promoCheck=$pdo->prepare('SELECT id FROM promos WHERE id=? FOR UPDATE');
-            $promoCheck->execute([$promoId]);
-            if(!$promoCheck->fetch()) throw new InvalidArgumentException('Promo not found.');
-            $pdo->prepare('UPDATE promos SET active=? WHERE id=?')->execute([$active,$promoId]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,?,'promo',?)")->execute([current_user()['id'],$active?'promo_activated':'promo_deactivated',$promoId]);
-            $pdo->commit();
-            $notice=$active?'Promo activated.':'Promo deactivated.';
-        }elseif($action==='delete_promo'){
-            $promoId=filter_var($_POST['promo_id']??null,FILTER_VALIDATE_INT);
-            if($promoId===false||$promoId<1) throw new InvalidArgumentException('Choose a valid promo to delete.');
-            $pdo->beginTransaction();
-            $promoCheck=$pdo->prepare('SELECT code FROM promos WHERE id=? FOR UPDATE');
-            $promoCheck->execute([$promoId]);
-            $promo=$promoCheck->fetch();
-            if(!$promo) throw new InvalidArgumentException('Promo not found.');
-            $pdo->prepare('DELETE FROM promos WHERE id=?')->execute([$promoId]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'promo_deleted','promo',?)")->execute([current_user()['id'],$promoId]);
-            $pdo->commit();
-            $notice='Promo deleted.';
-        }else{
-            throw new InvalidArgumentException('Choose a valid settings action.');
-        }
-    }catch(InvalidArgumentException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
-    catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();report_error($e);$error='Unable to update settings.';}
+        $settingsService = new SettingsService($pdo, (int)$adminUser['id']);
+        $notice = match ((string)($_POST['action'] ?? 'save_store_settings')) {
+            'save_store_settings' => $settingsService->saveStoreSettings($_POST),
+            'save_fan_favorites' => $settingsService->saveFanFavorites($_POST),
+            'save_promo' => $settingsService->createPromo($_POST),
+            'toggle_promo' => $settingsService->setPromoActive($_POST),
+            'delete_promo' => $settingsService->deletePromo($_POST),
+            default => throw new InvalidArgumentException('Choose a valid settings action.'),
+        };
+    } catch (InvalidArgumentException $e) {
+        $error = $e->getMessage();
+    } catch (Throwable $e) {
+        report_error($e);
+        $error = 'Unable to update settings.';
+    }
 }
-$settings=$pdo->query('SELECT * FROM store_settings WHERE id=1')->fetch();
-$promos=$pdo->query("SELECT promos.*,(SELECT COUNT(*) FROM orders WHERE orders.promo_code=promos.code AND orders.status<>'cancelled') AS uses FROM promos ORDER BY active DESC,code")->fetchAll();
-$menuItems=$pdo->query('SELECT id,name,price,is_featured,is_available FROM menu_items ORDER BY name')->fetchAll();
-$fanFavoriteCount=count(array_filter($menuItems,static fn(array $item):bool=>(int)$item['is_featured']===1));
-$logs=$pdo->query("SELECT l.action,l.entity_type,l.entity_id,l.user_id,l.created_at,u.name,t.name AS target_name FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id LEFT JOIN users t ON t.id=l.entity_id AND l.entity_type='user' ORDER BY l.created_at DESC LIMIT 100")->fetchAll();
-$auditActionLabels = [
-    'order_created' => 'Order placed',
-    'report_exported' => 'Report exported',
-    'timesheet_exported' => 'Timesheet exported',
-    'team_member_created' => 'Team member added',
-    'team_password_reset' => 'Team password reset',
-    'shift_time_in' => 'Time in',
-    'shift_time_out' => 'Time out',
-    'shift_added' => 'Time entry added',
-    'shift_edited' => 'Time entry corrected',
-    'shift_deleted' => 'Time entry deleted',
-    'cod_remittance_confirmed' => 'COD remittance confirmed',
-    'delivery_completed' => 'Delivery completed',
-    'order_status_confirmed' => 'Order confirmed',
-    'order_status_preparing' => 'Order preparing',
-    'order_status_ready' => 'Order marked ready',
-    'order_status_out_for_delivery' => 'Order dispatched',
-    'order_status_completed' => 'Order completed',
-    'order_status_cancelled' => 'Order cancelled',
-    'inventory_stock_in' => 'Stock received',
-    'inventory_wastage' => 'Inventory wastage recorded',
-    'ingredient_deleted' => 'Ingredient deleted',
-    'recipe_updated' => 'Recipe updated',
-    'category_created' => 'Category created',
-    'category_deleted' => 'Category deleted',
-    'menu_created' => 'Menu item added',
-    'menu_updated' => 'Menu item updated',
-    'menu_deleted' => 'Menu item deleted',
-    'addon_created' => 'Add-on created',
-    'addon_deleted' => 'Add-on deleted',
-    'user_updated' => 'Account access updated',
-    'store_settings_updated' => 'Store settings updated',
-    'fan_favorites_updated' => 'Homepage favorites updated',
-    'promo_created' => 'Promo created',
-    'promo_activated' => 'Promo activated',
-    'promo_deactivated' => 'Promo deactivated',
-    'promo_deleted' => 'Promo deleted',
-];
+$settings = $pdo->query('SELECT * FROM store_settings WHERE id=1')->fetch();
+$promos = $pdo->query("SELECT promos.*,(SELECT COUNT(*) FROM orders WHERE orders.promo_code=promos.code AND orders.status<>'cancelled') AS uses FROM promos ORDER BY active DESC,code")->fetchAll();
+$menuItems = $pdo->query('SELECT id,name,price,is_featured,is_available FROM menu_items ORDER BY name')->fetchAll();
+$fanFavoriteCount = count(array_filter($menuItems, static fn (array $item): bool => (int)$item['is_featured'] === 1));
+$logs = AuditLog::recent($pdo);
 $pageTitle='Store settings — Rice Mo’To';
 $showAdminConfirm=true;
-$adminUser = current_user();
 $adminActivePage = 'settings';
 $adminPageEyebrow = 'Store operations';
 $adminPageTitle = 'Store settings & audit log';
@@ -248,79 +110,18 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <div class="admin-settings-panel-heading"><h2>Audit log</h2><p>Recent account and store activity, with human-readable actions.</p></div>
     <div class="admin-audit-filters">
       <label>User<select data-audit-user><option value="all">All users</option><?php foreach(array_unique(array_filter(array_column($logs, 'name'))) as $logUser): ?><option value="<?= h(mb_strtolower($logUser)) ?>"><?= h($logUser) ?></option><?php endforeach; ?></select></label>
-      <label>Action<select data-audit-action><option value="all">All actions</option><?php foreach(array_unique(array_column($logs, 'action')) as $actionCode): ?><option value="<?= h($actionCode) ?>"><?= h($auditActionLabels[$actionCode] ?? ucfirst(str_replace('_', ' ', $actionCode))) ?></option><?php endforeach; ?></select></label>
+      <label>Action<select data-audit-action><option value="all">All actions</option><?php foreach(array_unique(array_column($logs, 'action')) as $actionCode): ?><option value="<?= h($actionCode) ?>"><?= h(AuditLog::label((string)$actionCode)) ?></option><?php endforeach; ?></select></label>
       <label>Date<input type="date" data-audit-date></label>
     </div>
     <div class="admin-table-scroll">
       <table class="admin-table audit-table">
         <thead><tr><th scope="col">When</th><th scope="col">User</th><th scope="col">Activity</th></tr></thead>
         <tbody>
-          <?php foreach($logs as $log):
-              $entityId = (int)($log['entity_id'] ?? 0);
-              $entity = match ($log['entity_type']) {
-                  'order' => 'Order #' . $entityId,
-                  'ingredient' => 'ingredient #' . $entityId,
-                  'menu_item' => 'menu item #' . $entityId,
-                  'addon' => 'add-on #' . $entityId,
-                  'category' => 'category #' . $entityId,
-                  'user' => 'account #' . $entityId,
-                  'promo' => 'promo #' . $entityId,
-                  'homepage' => 'homepage favorites',
-                  'store_settings' => 'store settings',
-                  'report' => 'a sales report',
-                  default => str_replace('_', ' ', (string)$log['entity_type']) . ($entityId ? ' #' . $entityId : ''),
-              };
-              if ($log['action'] === 'timesheet_exported') $entity = 'the staff timesheet';
-              if (in_array($log['action'], ['team_member_created', 'team_password_reset'], true)) $entity = (string)($log['target_name'] ?? ('account #' . $entityId));
-              if (str_starts_with((string)$log['action'], 'shift_')) {
-                  // "Ana timed in" for themselves; "Owner timed out Ben" when an admin did it.
-                  $entity = (int)($log['user_id'] ?? 0) === $entityId ? '' : (string)($log['target_name'] ?? ('account #' . $entityId));
-              }
-              $verb = [
-                  'order_created' => 'created',
-                  'cod_remittance_confirmed' => 'confirmed COD remittance for',
-                  'delivery_completed' => 'completed delivery for',
-                  'order_status_confirmed' => 'confirmed',
-                  'order_status_preparing' => 'started preparing',
-                  'order_status_ready' => 'marked ready',
-                  'order_status_out_for_delivery' => 'dispatched',
-                  'order_status_completed' => 'completed',
-                  'order_status_cancelled' => 'cancelled',
-                  'inventory_stock_in' => 'recorded stock received for',
-                  'inventory_wastage' => 'recorded wastage for',
-                  'ingredient_deleted' => 'deleted',
-                  'recipe_updated' => 'updated recipe for',
-                  'category_created' => 'created',
-                  'category_deleted' => 'deleted',
-                  'menu_created' => 'added',
-                  'menu_updated' => 'updated',
-                  'menu_deleted' => 'deleted',
-                  'addon_created' => 'added',
-                  'addon_deleted' => 'deleted',
-                  'user_updated' => 'updated access for',
-                  'store_settings_updated' => 'updated',
-                  'fan_favorites_updated' => 'updated',
-                  'promo_created' => 'created',
-                  'promo_activated' => 'activated',
-                  'promo_deactivated' => 'deactivated',
-                  'promo_deleted' => 'deleted',
-                  'report_exported' => 'exported',
-                  'timesheet_exported' => 'exported',
-                  'team_member_created' => 'added team member',
-                  'team_password_reset' => 'made a temporary password for',
-                  'shift_time_in' => 'timed in',
-                  'shift_time_out' => 'timed out',
-                  'shift_added' => 'added a time entry for',
-                  'shift_edited' => 'corrected a time entry for',
-                  'shift_deleted' => 'deleted a time entry for',
-              ][$log['action']] ?? 'updated';
-              $actor = $log['name'] ?: 'System';
-              $description = trim($actor . ' ' . $verb . ' ' . $entity);
-          ?>
+          <?php foreach($logs as $log): $actor = AuditLog::actor($log); ?>
             <tr data-audit-row data-user="<?= h(mb_strtolower($actor)) ?>" data-action="<?= h($log['action']) ?>" data-date="<?= h(substr($log['created_at'], 0, 10)) ?>">
               <td data-label="When"><?= h(date('M j, Y · g:i A', strtotime($log['created_at']))) ?></td>
               <td data-label="User"><?= h($actor) ?></td>
-              <td data-label="Activity"><?= h($description) ?></td>
+              <td data-label="Activity"><?= h(AuditLog::describe($log)) ?></td>
             </tr>
           <?php endforeach; ?>
           <?php if (!$logs): ?><tr><td colspan="3">No audit activity yet.</td></tr><?php endif; ?>

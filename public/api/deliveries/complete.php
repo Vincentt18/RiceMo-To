@@ -2,9 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 require_once __DIR__ . '/../../../src/includes/image_upload.php';
-$rider = require_api_role(['rider']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_response(['error'=>'Method not allowed'],405);
-verify_csrf();
+$rider = api_post_endpoint(['rider']);
 $orderId = filter_var($_POST['order_id'] ?? null,FILTER_VALIDATE_INT);
 $upload = $_FILES['proof'] ?? null;
 if (!$orderId || !is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) json_response(['error'=>'Order and proof photo are required'],422);

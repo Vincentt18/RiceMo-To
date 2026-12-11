@@ -42,13 +42,42 @@ final class Browser
         return $this->request('POST', $path, (string)json_encode($data), $headers);
     }
 
+    /**
+     * Submits a regular HTML form with the session's form token, as the admin pages do.
+     * @param array<string, mixed> $fields
+     */
+    public function postForm(string $path, array $fields, bool $withToken = true): HttpResponse
+    {
+        if ($withToken) {
+            $fields['csrf_token'] = $this->csrfToken;
+        }
+        return $this->request('POST', $path, http_build_query($fields), ['Content-Type: application/x-www-form-urlencoded']);
+    }
+
+    /**
+     * Submits a form with file uploads (multipart), with the session's form token.
+     * @param array<string, scalar> $fields
+     * @param array<string, string> $files field name => local file path
+     */
+    public function postMultipart(string $path, array $fields, array $files): HttpResponse
+    {
+        $body = $fields + ['csrf_token' => $this->csrfToken];
+        foreach ($files as $name => $file) {
+            $body[$name] = new CURLFile($file, 'application/octet-stream', basename($file));
+        }
+        return $this->request('POST', $path, $body);
+    }
+
     public function get(string $path): HttpResponse
     {
         return $this->request('GET', $path);
     }
 
-    /** @param list<string> $headers */
-    public function request(string $method, string $path, ?string $body = null, array $headers = []): HttpResponse
+    /**
+     * @param string|array<string, mixed>|null $body an array is sent as multipart form data
+     * @param list<string> $headers
+     */
+    public function request(string $method, string $path, string|array|null $body = null, array $headers = []): HttpResponse
     {
         if ($this->cookies) {
             $headers[] = 'Cookie: ' . implode('; ', array_map(static fn (string $name, string $value): string => $name . '=' . $value, array_keys($this->cookies), $this->cookies));
@@ -128,6 +157,20 @@ final class HttpResponse
             throw new RuntimeException("Expected JSON, got HTTP {$this->status}: " . substr($this->body, 0, 500));
         }
         return $data;
+    }
+
+    /** The success or error message an admin page shows after a form is sent ('' if none). */
+    public function flash(): string
+    {
+        if (preg_match('/<p [^>]*class="admin-flash[^"]*"[^>]*>(.*?)<\/p>/s', $this->body, $match) !== 1) {
+            return '';
+        }
+        return html_entity_decode(trim($match[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    public function isErrorFlash(): bool
+    {
+        return preg_match('/<p [^>]*class="admin-flash is-error"/', $this->body) === 1;
     }
 
     public function describe(): string

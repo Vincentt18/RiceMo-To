@@ -52,7 +52,7 @@ final class AccessControlTest extends ApiTestCase
         $root = dirname(__DIR__, 2) . '/public';
         $protected = [];
         foreach ([...glob($root . '/api/*/*.php'), ...glob($root . '/api/*.php'), ...glob($root . '/{admin,staff,rider,customer}/*.php', GLOB_BRACE)] as $file) {
-            if (preg_match('/require_(api_)?role\(/', (string)file_get_contents($file)) === 1) {
+            if (preg_match('/\b(?:require_(?:api_)?role|api_post_endpoint)\(/', (string)file_get_contents($file)) === 1) {
                 $protected[] = substr($file, strlen($root));
             }
         }

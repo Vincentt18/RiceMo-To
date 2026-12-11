@@ -211,6 +211,22 @@ abstract class ApiTestCase extends TestCase
         self::assertStringContainsString($messagePart, (string)($response->json()['error'] ?? ''), $response->describe());
     }
 
+    /** An admin form was accepted and the page shows this success message. */
+    protected function assertSaved(string $notice, HttpResponse $response): void
+    {
+        $this->assertStatus(200, $response);
+        self::assertFalse($response->isErrorFlash(), 'Expected success, got: ' . $response->flash());
+        self::assertSame($notice, $response->flash());
+    }
+
+    /** An admin form was refused with a message containing this text. */
+    protected function assertRejected(string $messagePart, HttpResponse $response): void
+    {
+        $this->assertStatus(200, $response);
+        self::assertTrue($response->isErrorFlash(), 'Expected an error, got: ' . ($response->flash() ?: substr($response->body, 0, 300)));
+        self::assertStringContainsString($messagePart, $response->flash());
+    }
+
     /** @param list<mixed> $params */
     protected function value(string $sql, array $params = []): mixed
     {

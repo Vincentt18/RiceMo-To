@@ -40,7 +40,7 @@ parameters:
 			message: '#^Right side of && is always true\.$#'
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
-			path: public/api/orders/create.php
+			path: src/services/OrderService.php
 
 		-
 			message: '#^Function order_route_for_map\(\) has parameter \$order with no value type specified in iterable type array\.$#'

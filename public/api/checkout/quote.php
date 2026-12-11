@@ -2,11 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 
-$user = require_api_role(['customer']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_response(['error' => 'Method not allowed'], 405);
-}
-verify_csrf();
+$user = api_post_endpoint(['customer']);
 $pdo = db();
 try {
     $retryAfter = (new PublicApiRateLimiter($pdo))->consume(

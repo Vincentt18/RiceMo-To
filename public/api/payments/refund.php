@@ -4,9 +4,7 @@ require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 
 // Dashboard → "Online refunds to finish": retry the PayMongo refund, or record one the admin made
 // in the PayMongo dashboard.
-$admin = require_api_role(['admin']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_response(['error' => 'Method not allowed'], 405);
-verify_csrf();
+$admin = api_post_endpoint(['admin']);
 $data = read_json();
 $orderId = filter_var($data['order_id'] ?? null, FILTER_VALIDATE_INT);
 $action = (string)($data['action'] ?? '');
