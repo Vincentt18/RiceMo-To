@@ -52,15 +52,18 @@ Step 'Checking vendor\ (PHPMailer)'
 if (-not (Test-Path (Join-Path $root 'vendor\autoload.php')) -or -not (Test-Path (Join-Path $root 'vendor\phpmailer\phpmailer\src\PHPMailer.php'))) {
     throw 'vendor\ is missing or incomplete. Run "composer install --no-dev --optimize-autoloader" first.'
 }
-# Classes in src\services and src\models load through Composer's class map: regenerate it so a
-# newly added class file is never missing on the live site.
-if (Get-Command composer -ErrorAction SilentlyContinue) {
-    Step 'Regenerating the class autoloader'
-    Push-Location $root
-    try {
-        composer dump-autoload --optimize --no-dev --no-interaction | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw 'composer dump-autoload failed.' }
-    } finally { Pop-Location }
+# Development tools (PHPUnit, PHPStan) are installed in vendor\ too, but must not be uploaded.
+# Composer lists them in installed.json; they are left out when vendor\ is copied below.
+$installedJson = Get-Content -Raw (Join-Path $root 'vendor\composer\installed.json') | ConvertFrom-Json
+$devPackages = @($installedJson.'dev-package-names' | Where-Object { $_ })
+$hasComposer = [bool](Get-Command composer -ErrorAction SilentlyContinue)
+# Classes in src\services and src\models load through Composer's class map. It is regenerated
+# without dev packages just before vendor\ is copied (step 5), so a newly added class file is
+# never missing on the live site and the live autoloader never points at a dev tool.
+if ($hasComposer) {
+    Step "Found $($devPackages.Count) development package(s) to leave out of the upload"
+} elseif ($devPackages.Count) {
+    throw 'Composer not found, and vendor\ has development packages whose autoloader would break the live site. Install Composer, or run "composer install --no-dev" first.'
 } else {
     $classMap = Get-Content -Raw (Join-Path $root 'vendor\composer\autoload_classmap.php')
     $missing = Get-ChildItem (Join-Path $root 'src\services'), (Join-Path $root 'src\models') -Filter *.php |
@@ -148,9 +151,33 @@ if ($blanked.Count) {
 }
 Copy-Tree 'public' @('public\install-*.php', 'public\.well-known\*', 'public\uploads\menu\*')
 Copy-Tree 'src' @('src\config\mail.php', 'src\storage\delivery-proofs\*')
-Copy-Tree 'vendor' @('vendor\phpmailer\phpmailer\get_oauth_token.php', 'vendor\phpmailer\phpmailer\docs\*')
+$vendorExclude = @('vendor\phpmailer\phpmailer\get_oauth_token.php', 'vendor\phpmailer\phpmailer\docs\*', 'vendor\bin\*')
+$vendorExclude += $devPackages | ForEach-Object { 'vendor\' + ($_ -replace '/', '\') + '\*' }
+if ($hasComposer) {
+    Step 'Copying vendor\ with a production autoloader'
+    Push-Location $root
+    try {
+        composer dump-autoload --optimize --no-dev --no-interaction | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'composer dump-autoload --no-dev failed.' }
+        Copy-Tree 'vendor' $vendorExclude
+    } finally {
+        # Put the local autoloader back, with dev tools, so "composer test" keeps working here.
+        if ($devPackages.Count) {
+            composer dump-autoload --optimize --no-interaction | Out-Host
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not restore the local dev autoloader: run "composer dump-autoload".' }
+        }
+        Pop-Location
+    }
+} else {
+    Copy-Tree 'vendor' $vendorExclude
+}
+foreach ($package in $devPackages) {
+    if (Test-Path (Join-Path $stage ('vendor\' + ($package -replace '/', '\')))) { throw "Development package $package was staged for upload." }
+}
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'database') | Out-Null
 Copy-Item $importPath (Join-Path $stage 'database\infinityfree_import.sql')
+# The installer applies new files from here once (tracked in the schema_migrations table).
+Copy-Tree 'database\migrations'
 Copy-Item (Join-Path $root 'database\create_admin.php') (Join-Path $stage 'database\create_admin.php')
 
 # Empty runtime folders (zips cannot hold empty folders, so add a placeholder).

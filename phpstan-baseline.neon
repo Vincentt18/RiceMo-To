@@ -1,0 +1,889 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Comparison operation "\<" between 15 and 32 is always true\.$#'
+			identifier: smaller.alwaysTrue
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Function connect\(\) has parameter \$c with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Function read_env_file\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Function split_sql\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: deploy/infinityfree/install.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: public/api/orders/create.php
+
+		-
+			message: '#^Function order_route_for_map\(\) has parameter \$order with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: public/api/orders/list.php
+
+		-
+			message: '#^Function order_route_for_map\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: public/api/orders/list.php
+
+		-
+			message: '#^Cannot unset offset ''google_signup'' on array\<mixed, mixed\>\.$#'
+			identifier: unset.offset
+			count: 1
+			path: public/auth/google-complete.php
+
+		-
+			message: '#^Instanceof between PDO and PDO will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: public/forgot-password.php
+
+		-
+			message: '#^Result of && is always true\.$#'
+			identifier: booleanAnd.alwaysTrue
+			count: 1
+			path: public/forgot-password.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between decimal\-int\-string&non\-falsy\-string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: public/forgot-password.php
+
+		-
+			message: '#^Variable \$pdo in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: public/forgot-password.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: public/index.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between bool and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: public/index.php
+
+		-
+			message: '#^Variable \$trackUrl might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: public/index.php
+
+		-
+			message: '#^File ends with a trailing whitespace\. This may cause problems when running the code in the web browser\. Remove the closing \?\> mark or remove the whitespace\.$#'
+			identifier: whitespace.fileEnd
+			count: 1
+			path: public/login.php
+
+		-
+			message: '#^Instanceof between PDO and PDO will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: public/register.php
+
+		-
+			message: '#^Result of && is always true\.$#'
+			identifier: booleanAnd.alwaysTrue
+			count: 1
+			path: public/register.php
+
+		-
+			message: '#^Variable \$pdo in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.variable
+			count: 1
+			path: public/register.php
+
+		-
+			message: '#^Variable \$argv might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: scripts/migrate.php
+
+		-
+			message: '#^Function admin_notifications\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/admin_notifications.php
+
+		-
+			message: '#^Function json_response\(\) has parameter \$payload with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/bootstrap.php
+
+		-
+			message: '#^Function read_json\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/bootstrap.php
+
+		-
+			message: '#^Function http_get_json\(\) has parameter \$extraHeaders with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/http_client.php
+
+		-
+			message: '#^Function http_get_json\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/http_client.php
+
+		-
+			message: '#^Function create_email_verification\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/mail_verification.php
+
+		-
+			message: '#^Function send_account_verification_email\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/mail_verification.php
+
+		-
+			message: '#^Function send_account_verified_email\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/mail_verification.php
+
+		-
+			message: '#^Function send_password_reset_email\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/mail_verification.php
+
+		-
+			message: '#^Function store_hours_label\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/store_hours.php
+
+		-
+			message: '#^Function store_is_effectively_open\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/store_hours.php
+
+		-
+			message: '#^Function store_status_text\(\) has parameter \$settings with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/includes/store_hours.php
+
+		-
+			message: '#^Function authenticated_user\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function current_user\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function fetch_session_account\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function must_change_password\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function require_api_role\(\) has parameter \$roles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function require_api_role\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function require_role\(\) has parameter \$roles with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function require_role\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Function sign_in_and_redirect\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/middleware/auth_guard.php
+
+		-
+			message: '#^Method MenuRepository\:\:all\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/models/MenuRepository.php
+
+		-
+			message: '#^Method MenuRepository\:\:availableAddons\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/models/MenuRepository.php
+
+		-
+			message: '#^Method MenuRepository\:\:availableForSale\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/models/MenuRepository.php
+
+		-
+			message: '#^Method MenuRepository\:\:categories\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/models/MenuRepository.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''greeting'', array\{''menu'', ''best'', ''payment'', ''greeting''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Match arm comparison between ''greeting'' and ''greeting'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:bestFaq\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:bestSellers\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:contact\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:deliveryRates\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:fallback\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:findMenuItem\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:menuItemReply\(\) has parameter \$item with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:menuItemReply\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:menuOverview\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:orderStatus\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:payment\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:reply\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method ChatbotService\:\:storeHours\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ChatbotService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:geocodeAddress\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:prepareDelivery\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:prepareDelivery\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:quote\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:quote\(\) has parameter \$preparedDelivery with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method CheckoutQuoteService\:\:quote\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/CheckoutQuoteService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:lateOrders\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:lowStock\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:onShift\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:part\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:sales\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DailySummaryService\:\:today\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DailySummaryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:cleanPath\(\) has parameter \$path with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:cleanPath\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:decodeRoute\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:encodeRoute\(\) has parameter \$path with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:findRoute\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:parseOrs\(\) has parameter \$response with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:parseOrs\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:parseOsrm\(\) has parameter \$response with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:parseOsrm\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:quote\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method DeliveryService\:\:routePath\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/DeliveryService.php
+
+		-
+			message: '#^Method EmailTemplate\:\:render\(\) has parameter \$footer with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/EmailTemplate.php
+
+		-
+			message: '#^Method EmailVerificationLimiter\:\:lockRow\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/EmailVerificationLimiter.php
+
+		-
+			message: '#^Method ForecastService\:\:forecast\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ForecastService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:begin\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:createAccount\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:createAccount\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:decodeIdToken\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:exchangeCode\(\) has parameter \$flow with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:exchangeCode\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:findAccount\(\) has parameter \$profile with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:findAccount\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:post\(\) has parameter \$fields with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:post\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:sessionUser\(\) has parameter \$user with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:sessionUser\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:takeFlow\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:takeFlow\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:validateClaims\(\) has parameter \$claims with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method GoogleAuthService\:\:validateClaims\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/GoogleAuthService.php
+
+		-
+			message: '#^Method InventoryService\:\:addonIds\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/InventoryService.php
+
+		-
+			message: '#^Method InventoryService\:\:assertIngredientsAboveThreshold\(\) has parameter \$ingredients with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/InventoryService.php
+
+		-
+			message: '#^Method InventoryService\:\:deductIngredient\(\) has parameter \$line with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/InventoryService.php
+
+		-
+			message: '#^Method InventoryService\:\:restoreIngredient\(\) has parameter \$line with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/InventoryService.php
+
+		-
+			message: '#^Method MailService\:\:settings\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/MailService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/services/MailService.php
+
+		-
+			message: '#^Offset 1 on array\{0\: non\-empty\-string, 1\: ''''\|''\+''\|''\-'', 2\: numeric\-string, 3\?\: numeric\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/services/Money.php
+
+		-
+			message: '#^Method OrderNotificationService\:\:recipient\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/OrderNotificationService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<int\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/services/OrderRatingService.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: src/services/OrderStatusRules.php
+
+		-
+			message: '#^Method PasswordResetLimiter\:\:lock\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PasswordResetLimiter.php
+
+		-
+			message: '#^Method PasswordResetLimiter\:\:lockRow\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PasswordResetLimiter.php
+
+		-
+			message: '#^Method PayMongoService\:\:checkoutPayload\(\) has parameter \$order with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Method PayMongoService\:\:checkoutPayload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Method PayMongoService\:\:readSession\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Method PayMongoService\:\:request\(\) has parameter \$body with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Method PayMongoService\:\:request\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: src/services/PayMongoService.php
+
+		-
+			message: '#^Method ReportPeriod\:\:fromRequest\(\) has parameter \$query with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportPeriod\:\:query\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:addons\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:breakdown\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:cancellations\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:categories\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:categories\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:daily\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:items\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:range\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:rankItems\(\) has parameter \$items with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:rankItems\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:salesOrders\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:summary\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ReportService\:\:unsoldItems\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ReportService.php
+
+		-
+			message: '#^Method ShiftService\:\:clockIn\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:clockOut\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:lockPerson\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:log\(\) has parameter \$details with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:people\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:summarize\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:team\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method ShiftService\:\:timesheet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: src/services/ShiftService.php
+
+		-
+			message: '#^Method class@anonymous/tests/paymongo_test\.php\:85\:\:record\(\) has parameter \$session with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/paymongo_test.php

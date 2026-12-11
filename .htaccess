@@ -23,6 +23,6 @@ DirectoryIndex index.php
 </IfModule>
 
 # Fallback if mod_rewrite is unavailable: deny sensitive file types directly.
-<FilesMatch "^\.|\.(?:env|ini|log|sql|bak|lock|md|ps1|json)$">
+<FilesMatch "^\.|\.(?:env|ini|log|sql|bak|lock|md|ps1|json|neon|dist|yml)$">
   Require all denied
 </FilesMatch>

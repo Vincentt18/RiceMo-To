@@ -12,3 +12,6 @@ src/storage/delivery-proofs/*
 !src/storage/delivery-proofs/.gitkeep
 dist/
 var/sessions/
+# Test and analysis caches
+var/phpunit-cache/
+var/phpstan-cache/
