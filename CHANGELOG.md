@@ -1,5 +1,12 @@
 # Rice Mo’To UI changelog
 
+## Scheduled clean-up of unpaid online orders, and runtime files out of git (2026-12-11)
+
+- Online orders left unpaid for 30 minutes can now be cleared on a schedule everywhere, not only while people use the site:
+  - Windows (XAMPP): `scripts\register-expiry-task.ps1` registers the task `RiceMotoExpireUnpaidOrders` (every 5 minutes; `-Remove` deletes it).
+  - Hosts without cron (InfinityFree): new address `/api/cron/expire-unpaid.php?token=CRON_TOKEN` for an outside scheduler such as cron-job.org. It answers "not found" unless `CRON_TOKEN` (32+ characters) is set and matches, and still runs at most once a minute. The installer creates the token and shows the address when PayMongo is set up.
+- `var/log/uptime-state.txt` and the `.lock` files are no longer tracked by git (`.gitignore` now ignores everything in `var/log/` except `.gitkeep`).
+
 ## Fix: phones showing old styles after an update (huge Google logo) (2026-12-10)
 
 - Most stylesheets and scripts were linked without a version, so phones kept old cached copies after an update (the host and the app's offline cache both keep `/assets/` files). On the sign-in page this showed the Google logo full-screen, because the cached `login-page.css` predated the Google button.

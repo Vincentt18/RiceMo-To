@@ -4,6 +4,9 @@
 node_modules/
 vendor/
 *.log
+# Runtime state and lock files; keep only the folder.
+var/log/*
+!var/log/.gitkeep
 /src/config/mail.php
 src/storage/delivery-proofs/*
 !src/storage/delivery-proofs/.gitkeep
