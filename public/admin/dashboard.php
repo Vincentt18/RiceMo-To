@@ -3,16 +3,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $user = require_role(['admin']);
 $pdo = db();
-$today = $pdo->query("SELECT COALESCE(SUM(total),0) FROM orders WHERE DATE(created_at)=CURDATE() AND payment_status='paid' AND status<>'cancelled'")->fetchColumn();
-$active = $pdo->query("SELECT COUNT(*) FROM orders WHERE status IN ('pending','confirmed','preparing','ready','out_for_delivery')")->fetchColumn();
-$completedToday = $pdo->query("SELECT COUNT(*) FROM orders WHERE status='completed' AND DATE(completed_at)=CURDATE()")->fetchColumn();
-$yesterdayRevenue = $pdo->query("SELECT COALESCE(SUM(total),0) FROM orders WHERE DATE(created_at)=DATE_SUB(CURDATE(),INTERVAL 1 DAY) AND payment_status='paid' AND status<>'cancelled'")->fetchColumn();
-$completedYesterday = $pdo->query("SELECT COUNT(*) FROM orders WHERE status='completed' AND DATE(completed_at)=DATE_SUB(CURDATE(),INTERVAL 1 DAY)")->fetchColumn();
-$cod = $pdo->query("SELECT COALESCE(SUM(o.total),0) FROM orders o JOIN delivery_proofs p ON p.order_id=o.id WHERE o.payment_method='cod' AND o.status='completed' AND p.cod_remitted_at IS NULL")->fetchColumn();
-$revenue = $pdo->query("SELECT DATE(created_at) day,COALESCE(SUM(total),0) revenue FROM orders WHERE created_at>=DATE_SUB(CURDATE(),INTERVAL 6 DAY) AND payment_status='paid' AND status<>'cancelled' GROUP BY DATE(created_at) ORDER BY day")->fetchAll();
-// Paid online, then cancelled, and the automatic PayMongo refund didn't go through.
-$pendingRefunds = $pdo->query("SELECT id,order_number,total,customer_name,cancelled_at FROM orders WHERE payment_method='online' AND payment_status='paid' AND status='cancelled' ORDER BY cancelled_at")->fetchAll();
-$pendingRemittances = $pdo->query("SELECT o.id,o.order_number,o.total,o.completed_at,r.name AS rider_name FROM orders o JOIN delivery_proofs p ON p.order_id=o.id JOIN users r ON r.id=p.rider_id WHERE o.payment_method='cod' AND o.status='completed' AND p.cod_remitted_at IS NULL ORDER BY o.completed_at")->fetchAll();
+$summary = (new DashboardService($pdo))->summary();
+$today = $summary['revenueToday'];
+$active = $summary['activeOrders'];
+$completedToday = $summary['completedToday'];
+$cod = $summary['unremittedCod'];
+$revenue = $summary['revenueByDay'];
+$pendingRefunds = $summary['pendingRefunds'];
+$pendingRemittances = $summary['pendingRemittances'];
 $forecastWindow = filter_var($_GET['window'] ?? 7,FILTER_VALIDATE_INT);
 if(!in_array($forecastWindow,[7,14],true))$forecastWindow=7;
 $forecast = (new ForecastService($pdo))->forecast($forecastWindow);
@@ -24,8 +22,8 @@ foreach ($forecast as $line) {
 }
 $forecastDays = ['Mon'=>'Monday','Tue'=>'Tuesday','Wed'=>'Wednesday','Thu'=>'Thursday','Fri'=>'Friday','Sat'=>'Saturday','Sun'=>'Sunday'];
 $todayCents = Money::toCents((string)$today);
-$revenueDeltaCents = $todayCents - Money::toCents((string)$yesterdayRevenue);
-$completedDelta = (int)$completedToday - (int)$completedYesterday;
+$revenueDeltaCents = $todayCents - Money::toCents($summary['revenueYesterday']);
+$completedDelta = $completedToday - $summary['completedYesterday'];
 $hour = (int)date('G');
 $greeting = $hour >= 5 && $hour < 12 ? 'Good morning' : ($hour >= 12 && $hour < 18 ? 'Good afternoon' : 'Good evening');
 // Today's summary: sales, who's on shift, low stock and late orders.

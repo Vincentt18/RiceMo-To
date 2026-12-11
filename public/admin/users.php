@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
-$current=require_role(['admin']);$pdo=db();$error='';$notice='';
+$current=require_role(['admin']);$error='';$notice='';
+$teamAccounts=new TeamAccountService(db());
 // New team accounts and password resets: the temporary password is shown once, on this response only.
 $credentials=null;$addForm=['name'=>'','email'=>'','phone'=>'','role'=>'staff'];$openAddDialog=false;
 if($_SERVER['REQUEST_METHOD']==='POST'&&in_array($_POST['action']??'',['create_member','reset_password'],true)){
     verify_csrf();
-    $teamAccounts=new TeamAccountService($pdo);
     try{
         if($_POST['action']==='create_member'){
             foreach(array_keys($addForm) as $key){$addForm[$key]=is_string($_POST[$key]??null)?mb_substr((string)$_POST[$key],0,200):'';}
@@ -23,47 +23,21 @@ if($_SERVER['REQUEST_METHOD']==='POST'&&in_array($_POST['action']??'',['create_m
     catch(Throwable $e){report_error($e);$error='That could not be saved. Please try again.';$openAddDialog=$_POST['action']==='create_member';}
 }elseif($_SERVER['REQUEST_METHOD']==='POST'){
     try{
-        verify_csrf();$id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);$role=(string)($_POST['role']??'');$active=isset($_POST['is_active'])?1:0;
-        if(!$id||!in_array($role,['customer','staff','rider','admin'],true))throw new InvalidArgumentException('Select a valid account and role.');
-        if($id===(int)$current['id']&&($role!=='admin'||!$active))throw new DomainException('You cannot remove your own administrator access.');
-        $pdo->beginTransaction();
-        $stmt=$pdo->prepare('SELECT role,is_active FROM users WHERE id=? FOR UPDATE');$stmt->execute([$id]);$existing=$stmt->fetch();
-        if(!$existing)throw new DomainException('Account not found.');
-        if($existing['role']==='admin'&&(!(int)$existing['is_active']||$role!=='admin'||!$active)){
-            $admins=$pdo->query("SELECT id FROM users WHERE role='admin' AND is_active=1 FOR UPDATE")->fetchAll();
-            if(count($admins)<=1)throw new DomainException('At least one active administrator must remain.');
-        }
-        // A rider carrying deliveries must hand them over first, or those orders could never be completed.
-        if($existing['role']==='rider'&&($role!=='rider'||!$active)){
-            $carrying=$pdo->prepare("SELECT COUNT(*) FROM orders WHERE rider_id=? AND status='out_for_delivery'");$carrying->execute([$id]);$carryingCount=(int)$carrying->fetchColumn();
-            if($carryingCount>0)throw new DomainException('This rider is carrying '.$carryingCount.' '.($carryingCount===1?'delivery':'deliveries').'. Reassign '.($carryingCount===1?'it':'them').' on the kitchen board first, then try again.');
-        }
-        $pdo->prepare('UPDATE users SET role=?,is_active=?,auth_version=auth_version+1 WHERE id=?')->execute([$role,$active,$id]);
-        $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,'user_updated','user',?,JSON_OBJECT('role',?,'active',?))")->execute([$current['id'],$id,$role,$active]);
-        $pdo->commit();
+        verify_csrf();
+        $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);
+        $teamAccounts->updateAccess((int)$current['id'],$id?:0,(string)($_POST['role']??''),isset($_POST['is_active']));
         $notice='Account updated.';
-    }catch(InvalidArgumentException|DomainException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
-    catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();report_error($e);$error='Could not update that account.';}
+    }catch(InvalidArgumentException|DomainException $e){$error=$e->getMessage();}
+    catch(Throwable $e){report_error($e);$error='Could not update that account.';}
 }
 // Search and role filter run in the database, with pages, so every account stays reachable
 // however many customers sign up. Team members are listed before customers.
 $teamSearch=mb_substr(trim((string)($_GET['q']??'')),0,100);
 $teamRole=(string)($_GET['role']??'all');
-if(!in_array($teamRole,['all','admin','staff','rider','customer'],true))$teamRole='all';
+if(!in_array($teamRole,TeamAccountService::ALL_ROLES,true))$teamRole='all';
 $teamPerPage=50;
-$where=[];$params=[];
-if($teamRole!=='all'){$where[]='role=?';$params[]=$teamRole;}
-if($teamSearch!==''){
-    $like='%'.addcslashes($teamSearch,'%_\\').'%';
-    $where[]='(name LIKE ? OR email LIKE ? OR phone LIKE ?)';array_push($params,$like,$like,$like);
-}
-$whereSql=$where?'WHERE '.implode(' AND ',$where):'';
-$countStmt=$pdo->prepare("SELECT COUNT(*) FROM users $whereSql");$countStmt->execute($params);$teamTotal=(int)$countStmt->fetchColumn();
-$teamPages=max(1,(int)ceil($teamTotal/$teamPerPage));
-$teamPage=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
-$teamPage=min($teamPage,$teamPages);
-$usersStmt=$pdo->prepare("SELECT id,name,email,phone,role,is_active,created_at FROM users $whereSql ORDER BY FIELD(role,'admin','staff','rider','customer'),name,id LIMIT $teamPerPage OFFSET ".(($teamPage-1)*$teamPerPage));
-$usersStmt->execute($params);$users=$usersStmt->fetchAll();
+$requestedPage=filter_var($_GET['page']??1,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:1;
+['accounts'=>$users,'total'=>$teamTotal,'page'=>$teamPage,'pages'=>$teamPages]=$teamAccounts->listAccounts($teamSearch,$teamRole,$requestedPage,$teamPerPage);
 $teamPageUrl=static fn(int $page):string=>'/admin/users.php?'.http_build_query(array_filter(['q'=>$teamSearch,'role'=>$teamRole!=='all'?$teamRole:null,'page'=>$page>1?$page:null],static fn($v)=>$v!==null&&$v!==''));
 $pageTitle='User management — Rice Mo’To';
 $adminUser = $current;

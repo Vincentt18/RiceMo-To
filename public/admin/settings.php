@@ -3,13 +3,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $adminUser = require_role(['admin']);
 $pdo = db();
+$settingsService = new SettingsService($pdo, (int)$adminUser['id']);
 $error = '';
 $notice = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // The work is in SettingsService; this page only picks the action and shows the result.
     try {
         verify_csrf();
-        $settingsService = new SettingsService($pdo, (int)$adminUser['id']);
         $notice = match ((string)($_POST['action'] ?? 'save_store_settings')) {
             'save_store_settings' => $settingsService->saveStoreSettings($_POST),
             'save_fan_favorites' => $settingsService->saveFanFavorites($_POST),
@@ -25,9 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Unable to update settings.';
     }
 }
-$settings = $pdo->query('SELECT * FROM store_settings WHERE id=1')->fetch();
-$promos = $pdo->query("SELECT promos.*,(SELECT COUNT(*) FROM orders WHERE orders.promo_code=promos.code AND orders.status<>'cancelled') AS uses FROM promos ORDER BY active DESC,code")->fetchAll();
-$menuItems = $pdo->query('SELECT id,name,price,is_featured,is_available FROM menu_items ORDER BY name')->fetchAll();
+['settings' => $settings, 'promos' => $promos, 'menuItems' => $menuItems] = $settingsService->overview();
 $fanFavoriteCount = count(array_filter($menuItems, static fn (array $item): bool => (int)$item['is_featured'] === 1));
 $logs = AuditLog::recent($pdo);
 $pageTitle='Store settings — Rice Mo’To';

@@ -21,6 +21,24 @@ final class SettingsService
     {
     }
 
+    /**
+     * Everything the settings page shows: the store settings row, promos (active first, then by
+     * code) with how many orders that were not cancelled used each, and every menu item for
+     * choosing homepage favorites.
+     *
+     * @return array{settings: array<string, mixed>, promos: list<array<string, mixed>>, menuItems: list<array<string, mixed>>}
+     */
+    public function overview(): array
+    {
+        return [
+            'settings' => $this->pdo->query('SELECT * FROM store_settings WHERE id=1')->fetch() ?: [],
+            'promos' => $this->pdo->query("SELECT promos.*,
+                (SELECT COUNT(*) FROM orders WHERE orders.promo_code=promos.code AND orders.status<>'cancelled') AS uses
+                FROM promos ORDER BY active DESC,code")->fetchAll(),
+            'menuItems' => $this->pdo->query('SELECT id,name,price,is_featured,is_available FROM menu_items ORDER BY name')->fetchAll(),
+        ];
+    }
+
     /** @param array<string, mixed> $form */
     public function saveStoreSettings(array $form): string
     {

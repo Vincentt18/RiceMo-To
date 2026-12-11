@@ -227,6 +227,32 @@ final class AdminMenuTest extends ApiTestCase
         $this->assertRejected('valid menu action', $admin->postForm(self::PAGE, ['action' => 'rename_everything']));
     }
 
+    public function testListsItemsCategoriesAndAddons(): void
+    {
+        $admin = $this->signedIn('admin');
+        $this->env->db->exec("INSERT INTO menu_items (category_id,name,slug,description,price) VALUES (NULL,'Aaa Loose Item','aaa-loose-item','',10)");
+        $this->env->db->exec("UPDATE addons SET is_available=0 WHERE name='Fried Egg'");
+        $categories = $this->env->db->query('SELECT name FROM categories ORDER BY sort_order')->fetchAll(PDO::FETCH_COLUMN);
+        $items = $this->env->db->query('SELECT name FROM menu_items ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
+        $addons = $this->env->db->query('SELECT name FROM addons ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
+
+        $page = $admin->get(self::PAGE);
+        $this->assertStatus(200, $page);
+        $text = static fn (array $matches): array => array_map(static fn (string $v): string => html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $matches);
+
+        preg_match_all('/<div><h3>(.*?)<\/h3><p>(.*?)<\/p><\/div>/', $page->body, $cards);
+        self::assertSame($items, $text($cards[1]), 'Items by name');
+        self::assertSame('Uncategorized', $text($cards[2])[0], 'An item without a category');
+        self::assertSame($this->value('SELECT c.name FROM categories c JOIN menu_items m ON m.category_id=c.id WHERE m.slug=?', ['tapsilog-supreme']), $text($cards[2])[array_search('Tapsilog Supreme', $items, true)]);
+
+        preg_match_all('/<span class="admin-category-name">(.*?)<\/span>/', $page->body, $names);
+        self::assertSame($categories, $text($names[1]), 'Categories in their menu order');
+
+        preg_match_all('/<li><span><b>(.*?)<\/b><small>(.*?)<\/small>/', $page->body, $addonRows);
+        self::assertSame($addons, $text($addonRows[1]), 'Add-ons by name');
+        self::assertSame('₱20.00 · Unavailable', $text($addonRows[2])[array_search('Fried Egg', $addons, true)]);
+    }
+
     /** @return array<string, mixed> */
     private function category(string $name): array
     {

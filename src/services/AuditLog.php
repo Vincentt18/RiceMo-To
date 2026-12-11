@@ -88,6 +88,18 @@ final class AuditLog
     ];
 
     /**
+     * Adds one entry: $actorId did $action to the $entityType with $entityId (null: no single one,
+     * such as an export), with optional $details saved as JSON.
+     *
+     * @param array<string, mixed>|null $details
+     */
+    public static function record(PDO $pdo, int $actorId, string $action, string $entityType, ?int $entityId = null, ?array $details = null): void
+    {
+        $pdo->prepare('INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?)')
+            ->execute([$actorId, $action, $entityType, $entityId, $details === null ? null : json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    }
+
+    /**
      * The newest entries, with the actor's name and, for entries about an account, that account's name.
      * @return list<array<string, mixed>>
      */

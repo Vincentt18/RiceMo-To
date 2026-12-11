@@ -87,8 +87,8 @@ if (in_array($export, ['summary', 'items', 'orders'], true)) {
                 }
             }
         }
-        $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,'report_exported','report',NULL,JSON_OBJECT('type',?,'from',?,'to',?))")
-            ->execute([$user['id'], $export, $period->from->format('Y-m-d'), $period->to->format('Y-m-d')]);
+        AuditLog::record($pdo, (int)$user['id'], 'report_exported', 'report', null,
+            ['type' => $export, 'from' => $period->from->format('Y-m-d'), 'to' => $period->to->format('Y-m-d')]);
     } catch (Throwable $e) {
         report_error($e);
         http_response_code(500);
