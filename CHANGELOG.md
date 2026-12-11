@@ -1,5 +1,24 @@
 # Rice Mo’To UI changelog
 
+## Order, settings and menu rules moved into services (2026-12-11)
+
+**For developers.** Nothing changes for customers or staff. The same 46 order, payment and access tests pass before and after the move.
+- **`OrderService`** now holds placing an order, cancellation by the customer, and kitchen status changes. Before, this code sat in `api/orders/create.php`, `cancel.php` and `update-status.php`, which now only read the request and call the service.
+- **`SettingsService`** (store details, homepage favorites, promos) and **`MenuCatalogService`** (categories, add-ons, menu items and their photos) now hold the logic from `admin/settings.php` and `admin/menu.php`. The pages now only pick the action and show the result. **`AuditLog`** describes activity-log entries; this wording used to be written out in the settings page.
+- Stock received and wastage moved into `InventoryService::adjust()`.
+- New shared helpers:
+  - `api_post_endpoint()` checks the role, POST and the form token.
+  - `api_respond()` turns errors into the right status code.
+  - `Transaction::run()` commits, or rolls back if anything fails.
+  - `ServiceExceptions.php` adds `NotFoundException` (404), `PaymentGatewayException` (502) and `InvalidFieldException` (422 with the field name).
+  - 12 endpoints use `api_post_endpoint()` and 6 of them also use `api_respond()`. The others (checkout quote, delivery completion, reorder, pay, payment status, refund) have their own status codes, so they keep their error handling.
+- **New tests**, added before the move and passing on the old code:
+  - `AdminSettingsTest`, `AdminMenuTest` (including photo upload, replacement and clean-up) and `InventoryAdjustTest`, which run over HTTP.
+  - `AdminHelpersTest` checks the audit wording, menu slugs, promo times and contact phones.
+- Two small changes:
+  - An endpoint that uses `api_respond()` now answers 503 instead of 500 when the database is unreachable.
+  - A wrong method now gets an `Allow: POST` header.
+
 ## Tests for money, stock, payments and access, plus browser tests (2026-12-11)
 
 **For developers**

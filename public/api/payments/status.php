@@ -3,9 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 
 // Track Order asks this after the customer returns from PayMongo (works even when webhooks can't reach the site).
-$user = require_api_role(['customer']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_response(['error' => 'Method not allowed'], 405);
-verify_csrf();
+$user = api_post_endpoint(['customer']);
 $data = read_json();
 $orderNumber = strtoupper(trim((string)($data['order_number'] ?? '')));
 if ($orderNumber === '' || strlen($orderNumber) > 24) json_response(['error' => 'Choose an order.'], 422);

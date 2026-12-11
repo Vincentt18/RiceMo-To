@@ -5,11 +5,7 @@ require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 // "Order again": returns the meals from a past order at today's prices, ready for the cart.
 // Meals no longer on the menu are skipped, and add-ons no longer offered are left off;
 // both are listed so the customer knows what changed.
-$user = require_api_role(['customer']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_response(['error' => 'Method not allowed'], 405);
-}
-verify_csrf();
+$user = api_post_endpoint(['customer']);
 $data = read_json();
 $orderNumber = trim((string)($data['order_number'] ?? ''));
 if ($orderNumber === '' || strlen($orderNumber) > 24) {

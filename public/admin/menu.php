@@ -1,179 +1,35 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
-require_once __DIR__ . '/../../src/includes/image_upload.php';
-require_role(['admin']);
+$adminUser = require_role(['admin']);
 $pdo = db();
 $error = '';
 $notice = '';
-/** "Chicken & Pork Bowls" -> "chicken-pork-bowls". Lowercase first, so capital letters are kept. */
-$makeSlug = static function (string $text, string $fallbackPrefix): string {
-    $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);
-    // Some systems spell accents out ("ñ" -> "~n", "é" -> "'e"); drop the marks so "Bañera" -> "banera".
-    $ascii = is_string($ascii) ? preg_replace('/[\'"`^~]/', '', $ascii) : $text;
-    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
-    return $slug !== '' ? $slug : $fallbackPrefix . '-' . bin2hex(random_bytes(4));
-};
-/** Adds -2, -3 ... until no other row in $table uses the slug. */
-$uniqueSlug = static function (PDO $pdo, string $table, string $base, int $maxLength): string {
-    $base = substr($base, 0, $maxLength);
-    $slug = $base;
-    $check = $pdo->prepare("SELECT id FROM $table WHERE slug=?");
-    for ($suffix = 2; ; $suffix++) {
-        $check->execute([$slug]);
-        if (!$check->fetch()) return $slug;
-        $suffixText = '-' . $suffix;
-        $slug = substr($base, 0, $maxLength - strlen($suffixText)) . $suffixText;
-    }
-};
-$newUploadedImage = null;   // photo stored during this request (removed again if saving fails)
-$obsoleteImage = null;      // photo to delete once the change is committed
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // The work is in MenuCatalogService; this page only picks the action and shows the result.
     try {
         // A request larger than post_max_size arrives with empty $_POST/$_FILES.
         if ($_POST === [] && $_FILES === [] && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
             throw new InvalidArgumentException('That photo is too large to upload. Choose an image under 5 MB.');
         }
         verify_csrf();
-        $pdo->beginTransaction();
-        $action = (string)($_POST['action'] ?? 'save');
-        if ($action === 'reorder_categories') {
-            $order = $_POST['category_order'] ?? null;
-            if (!is_array($order) || $order === []) throw new InvalidArgumentException('Send the full category order.');
-            $ids = [];
-            foreach ($order as $value) {
-                $id = filter_var($value, FILTER_VALIDATE_INT);
-                if (!$id || $id < 1 || isset($ids[$id])) throw new InvalidArgumentException('The category order contains an invalid entry.');
-                $ids[$id] = true;
-            }
-            $existing = array_map('intval', $pdo->query('SELECT id FROM categories FOR UPDATE')->fetchAll(PDO::FETCH_COLUMN));
-            sort($existing);
-            $sent = array_keys($ids);
-            sort($sent);
-            if ($existing !== $sent) throw new DomainException('Categories changed in another window. Reload the page and try again.');
-            $update = $pdo->prepare('UPDATE categories SET sort_order=? WHERE id=?');
-            $position = 1;
-            foreach (array_keys($ids) as $id) $update->execute([$position++, $id]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'categories_reordered','category',NULL)")->execute([current_user()['id']]);
-            $pdo->commit();
-            $notice = 'Category order saved.';
-        } elseif ($action === 'add_category') {
-            $categoryName = trim((string)($_POST['category_name'] ?? ''));
-            if ($categoryName === '' || strlen($categoryName) > 80) {
-                throw new InvalidArgumentException('Enter a category name up to 80 characters.');
-            }
-            $nameCheck = $pdo->prepare('SELECT id FROM categories WHERE name=?');
-            $nameCheck->execute([$categoryName]);
-            if ($nameCheck->fetch()) {
-                throw new DomainException('A category with that name already exists.');
-            }
-
-            $slug = $uniqueSlug($pdo, 'categories', $makeSlug($categoryName, 'category'), 90);
-
-            $sortOrder = (int)$pdo->query('SELECT COALESCE(MAX(sort_order),0)+1 FROM categories')->fetchColumn();
-            $pdo->prepare('INSERT INTO categories (name,slug,sort_order) VALUES (?,?,?)')->execute([$categoryName,$slug,$sortOrder]);
-            $entityId = (int)$pdo->lastInsertId();
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'category_created','category',?)")->execute([current_user()['id'],$entityId]);
-            $pdo->commit();
-            $notice = 'Category added.';
-        } elseif ($action === 'delete_category') {
-            $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id || $id < 1) throw new InvalidArgumentException('Choose a valid category to delete.');
-            $categoryCheck = $pdo->prepare('SELECT id FROM categories WHERE id=? FOR UPDATE');
-            $categoryCheck->execute([$id]);
-            if (!$categoryCheck->fetch()) throw new DomainException('Category not found.');
-            $pdo->prepare('DELETE FROM categories WHERE id=?')->execute([$id]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'category_deleted','category',?)")->execute([current_user()['id'],$id]);
-            $pdo->commit();
-            $notice = 'Category deleted. Menu items in it are now uncategorized.';
-        } elseif ($action === 'delete_menu_item') {
-            $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id) throw new InvalidArgumentException('Choose a valid menu item to delete.');
-            $itemCheck = $pdo->prepare('SELECT id,image_url FROM menu_items WHERE id=? FOR UPDATE');
-            $itemCheck->execute([$id]);
-            $deletedItem = $itemCheck->fetch();
-            if (!$deletedItem) throw new DomainException('Menu item not found.');
-            $obsoleteImage = $deletedItem['image_url'];
-            $pdo->prepare('DELETE FROM menu_items WHERE id=?')->execute([$id]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'menu_deleted','menu_item',?)")->execute([current_user()['id'],$id]);
-            $pdo->commit();
-            $notice = 'Menu item deleted.';
-        } elseif ($action === 'delete_addon') {
-            $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id) throw new InvalidArgumentException('Choose a valid add-on to delete.');
-            $addonCheck = $pdo->prepare('SELECT id FROM addons WHERE id=? FOR UPDATE');
-            $addonCheck->execute([$id]);
-            if (!$addonCheck->fetch()) throw new DomainException('Add-on not found.');
-            $pdo->prepare('DELETE FROM addons WHERE id=?')->execute([$id]);
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'addon_deleted','addon',?)")->execute([current_user()['id'],$id]);
-            $pdo->commit();
-            $notice = 'Add-on deleted.';
-        } elseif ($action === 'addon') {
-            $addonName = trim((string)($_POST['addon_name'] ?? ''));
-            $addonPriceCents = Money::toCents((string)($_POST['addon_price'] ?? ''));
-            if ($addonName === '' || strlen($addonName)>100 || $addonPriceCents<0) throw new InvalidArgumentException('Enter a valid add-on name and price.');
-            if ($addonPriceCents > 10000000) throw new InvalidArgumentException('Add-on prices can be at most ₱100,000.');
-            $addonPrice = Money::fromCents($addonPriceCents);
-            $pdo->prepare('INSERT INTO addons (name,price) VALUES (?,?)')->execute([$addonName,$addonPrice]);
-            $entityId=(int)$pdo->lastInsertId();
-            $pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,'addon_created','addon',?)")->execute([current_user()['id'],$entityId]);
-            $pdo->commit();
-            $notice='Add-on added.';
-        } elseif ($action === 'save') {
-            $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT);
-            $name=trim((string)($_POST['name']??''));
-            $description=trim((string)($_POST['description']??''));
-            $categoryId=filter_var($_POST['category_id']??null,FILTER_VALIDATE_INT);
-            $priceCents=Money::toCents((string)($_POST['price']??''));
-            $price=Money::fromCents($priceCents);
-            $image=trim((string)($_POST['image_url']??''));
-            if($name===''||strlen($name)>120||$priceCents<=0||strlen($description)>3000) throw new InvalidArgumentException('Enter a name, description under 3,000 characters, and positive price.');
-            if($priceCents>10000000) throw new InvalidArgumentException('Menu prices can be at most ₱100,000.');
-            $previousImage=null;
-            if($id){
-                $previousStmt=$pdo->prepare('SELECT image_url FROM menu_items WHERE id=? FOR UPDATE');
-                $previousStmt->execute([$id]);
-                $previousRow=$previousStmt->fetch();
-                if(!$previousRow) throw new DomainException('Menu item not found.');
-                $previousImage=$previousRow['image_url'];
-            }
-            $imageFile=$_FILES['image_file']??null;
-            if(is_array($imageFile)&&(int)($imageFile['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
-                try{
-                    $newUploadedImage=MENU_IMAGE_URL_PREFIX.store_uploaded_image($imageFile,menu_image_directory(),5*1024*1024,'Menu photo');
-                }catch(ImageUploadException $e){
-                    throw new InvalidArgumentException($e->getMessage(),0,$e);
-                }
-                $image=$newUploadedImage;
-            }elseif($image!==''&&!is_uploaded_menu_image($image)&&(!filter_var($image,FILTER_VALIDATE_URL)||parse_url($image,PHP_URL_SCHEME)!=='https')){
-                throw new InvalidArgumentException('Upload a photo or paste an image link that starts with https://.');
-            }
-            if($previousImage!==null&&$previousImage!==($image?:null)) $obsoleteImage=$previousImage;
-            if(strlen($image)>500) throw new InvalidArgumentException('That image link is too long (500 characters at most). Upload the photo instead.');
-            if($id){
-                $pdo->prepare('UPDATE menu_items SET category_id=?,name=?,description=?,image_url=?,price=?,is_available=? WHERE id=?')->execute([$categoryId?:null,$name,$description?:null,$image?:null,$price,isset($_POST['is_available'])?1:0,$id]);
-                $entityId=$id;$actionName='menu_updated';
-            }else{
-                $slug=$uniqueSlug($pdo,'menu_items',$makeSlug($name,'menu'),140);
-                $pdo->prepare('INSERT INTO menu_items (category_id,name,slug,description,image_url,price,is_available) VALUES (?,?,?,?,?,?,?)')->execute([$categoryId?:null,$name,$slug,$description?:null,$image?:null,$price,isset($_POST['is_available'])?1:0]);
-                $entityId=(int)$pdo->lastInsertId();$actionName='menu_created';
-            }
-            $pdo->prepare('INSERT INTO activity_logs (user_id,action,entity_type,entity_id) VALUES (?,?,?,?)')->execute([current_user()['id'],$actionName,'menu_item',$entityId]);
-            $pdo->commit();
-            $notice='Menu item saved.';
-        } else {
-            throw new InvalidArgumentException('Choose a valid menu action.');
-        }
-    } catch (InvalidArgumentException|DomainException $e) {if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
-    catch (Throwable $e) {if($pdo->inTransaction())$pdo->rollBack();report_error($e);$error='Unable to save that change. Check for duplicate names or try again.';}
-    if ($error !== '') {
-        // Nothing was saved: drop the photo uploaded in this request.
-        delete_uploaded_menu_image($newUploadedImage);
-    } elseif ($obsoleteImage !== null) {
-        // The change is committed: the replaced or deleted item's photo is no longer used.
-        $stillUsed = $pdo->prepare('SELECT COUNT(*) FROM menu_items WHERE image_url=?');
-        $stillUsed->execute([$obsoleteImage]);
-        if ((int)$stillUsed->fetchColumn() === 0) delete_uploaded_menu_image($obsoleteImage);
+        $catalog = new MenuCatalogService($pdo, (int)$adminUser['id']);
+        $photo = $_FILES['image_file'] ?? null;
+        $notice = match ((string)($_POST['action'] ?? 'save')) {
+            'save' => $catalog->saveMenuItem($_POST, is_array($photo) ? $photo : null),
+            'delete_menu_item' => $catalog->deleteMenuItem($_POST),
+            'add_category' => $catalog->addCategory($_POST),
+            'reorder_categories' => $catalog->reorderCategories($_POST),
+            'delete_category' => $catalog->deleteCategory($_POST),
+            'addon' => $catalog->addAddon($_POST),
+            'delete_addon' => $catalog->deleteAddon($_POST),
+            default => throw new InvalidArgumentException('Choose a valid menu action.'),
+        };
+    } catch (InvalidArgumentException|DomainException $e) {
+        $error = $e->getMessage();
+    } catch (Throwable $e) {
+        report_error($e);
+        $error = 'Unable to save that change. Check for duplicate names or try again.';
     }
 }
 $items=$pdo->query('SELECT m.*,c.name AS category FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id ORDER BY m.name')->fetchAll();
@@ -182,7 +38,6 @@ $addons=$pdo->query('SELECT id,name,price,is_available FROM addons ORDER BY name
 $csrf=csrf_token();
 $pageTitle='Menu management — Rice Mo’To';
 $showAdminConfirm=true;
-$adminUser = current_user();
 $adminActivePage = 'menu';
 $adminPageEyebrow = 'Catalog';
 $adminPageTitle = 'Menu management';

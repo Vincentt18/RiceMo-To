@@ -3,9 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 
 // "Pay now" on Track Order: a new PayMongo page for an online order that is still waiting for payment.
-$user = require_api_role(['customer']);
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_response(['error' => 'Method not allowed'], 405);
-verify_csrf();
+$user = api_post_endpoint(['customer']);
 if (!PayMongoService::enabled()) json_response(['error' => 'Online payment is not available right now.'], 422);
 $data = read_json();
 $orderNumber = strtoupper(trim((string)($data['order_number'] ?? '')));
