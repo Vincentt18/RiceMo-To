@@ -15,7 +15,7 @@ final class UptimeAlertService
 
     private static function transition(string $status): void
     {
-        $logDirectory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'log';
+        $logDirectory = app_var_dir() . DIRECTORY_SEPARATOR . 'log';
         if (!is_dir($logDirectory) && !mkdir($logDirectory, 0750, true) && !is_dir($logDirectory)) {
             error_log('Unable to create the uptime state directory.');
             return;

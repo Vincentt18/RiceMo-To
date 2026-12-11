@@ -12,6 +12,11 @@
             "src/models/"
         ]
     },
+    "autoload-dev": {
+        "classmap": [
+            "tests/Support/"
+        ]
+    },
     "config": {
         "optimize-autoloader": true
     },

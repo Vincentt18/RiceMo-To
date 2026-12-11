@@ -15,7 +15,7 @@ DirectoryIndex index.php
 
   # Never serve private application files or folders.
   RewriteRule ^(?:\.env.*|\.git.*|\.vscode|\.user\.ini|src|database|var|vendor|scripts|tests|node_modules|deploy|dist)(?:/|$) - [F,L]
-  RewriteRule ^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|tailwind\.config\.js|README\.md|CHANGELOG\.md)$ - [F,L]
+  RewriteRule ^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|tailwind\.config\.js|README\.md|CHANGELOG\.md|playwright\.config\.js|phpunit\.xml\.dist|phpstan(?:-baseline)?\.neon(?:\.dist)?)$ - [F,L]
 
   # Route everything else into public/ (once; no loops).
   RewriteCond %{REQUEST_URI} !^/public/

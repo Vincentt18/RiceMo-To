@@ -348,13 +348,20 @@ final class PayMongoService
         return $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? '' : ' FOR UPDATE';
     }
 
+    /** PayMongo's API, or PAYMONGO_API_URL while the automated tests run (a local fake PayMongo). */
+    private static function apiBase(): string
+    {
+        $testUrl = rtrim(trim((string)env_value('PAYMONGO_API_URL')), '/');
+        return app_is_testing() && $testUrl !== '' ? $testUrl : self::API;
+    }
+
     /** Calls the PayMongo API with the secret key (HTTP Basic). Throws on any failure. */
     private function request(string $method, string $path, ?array $body = null): array
     {
         $key = self::secretKey();
         if ($key === '') throw new RuntimeException('PayMongo is not set up (PAYMONGO_SECRET_KEY).');
         if (!function_exists('curl_init')) throw new RuntimeException('Online payments need the PHP cURL extension.');
-        $handle = curl_init(self::API . $path);
+        $handle = curl_init(self::apiBase() . $path);
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,

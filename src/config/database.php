@@ -22,6 +22,30 @@ function env_value(string $key): string|false
     return false;
 }
 
+/**
+ * A setting from the real process environment only (never from .env). The test runner uses these to
+ * give its server a separate settings file and runtime folder; a live site never sets them.
+ */
+function process_env(string $key): string
+{
+    $value = function_exists('getenv') ? getenv($key) : false;
+    return is_string($value) ? trim($value) : '';
+}
+
+/** Folder for logs, sessions and alert state: var/ (RICE_MOTO_VAR_DIR for the test server). */
+function app_var_dir(): string
+{
+    $override = process_env('RICE_MOTO_VAR_DIR');
+    return $override !== '' ? rtrim($override, '/\\') : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'var';
+}
+
+/** True while the automated tests run the site (APP_ENV=testing): emails are captured, not sent. */
+function app_is_testing(): bool
+{
+    load_project_env();
+    return strtolower(trim((string)env_value('APP_ENV'))) === 'testing';
+}
+
 function load_project_env(): void
 {
     static $loaded = false;
@@ -30,7 +54,7 @@ function load_project_env(): void
     }
     $loaded = true;
 
-    $envFile = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env';
+    $envFile = process_env('RICE_MOTO_ENV_FILE') ?: dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env';
     if (!is_readable($envFile)) {
         return;
     }
@@ -70,7 +94,7 @@ function configure_php_error_logging(): void
     // InfinityFree can deny ini_set('error_log'), flock() or mkdir(). On any
     // failure keep the host's default error log instead of throwing.
     try {
-        $logDirectory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'log';
+        $logDirectory = app_var_dir() . DIRECTORY_SEPARATOR . 'log';
         if (!is_dir($logDirectory) && !@mkdir($logDirectory, 0750, true) && !is_dir($logDirectory)) {
             return;
         }

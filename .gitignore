@@ -15,3 +15,5 @@ var/sessions/
 # Test and analysis caches
 var/phpunit-cache/
 var/phpstan-cache/
+var/playwright-report/
+var/playwright-results/
