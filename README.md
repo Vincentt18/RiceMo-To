@@ -72,16 +72,27 @@ C:\xampp\php\php.exe -S 127.0.0.1:8085 -t C:\xampp\htdocs\Rice_Moto\public
 
 ## Tests and checks
 
-Install the development tools once with `composer install` (they are never included in the InfinityFree upload). Then:
+Install the development tools once with `composer install` and `npm install` (neither is included in the InfinityFree upload). Then:
 
 | Command | What it does |
 |---|---|
-| `composer test` | Runs every test with PHPUnit: the PHPUnit tests (`tests\*Test.php`) and each script test (`tests\*_test.php`) in its own PHP process. |
+| `composer test` | Runs every PHP test with PHPUnit: unit tests (`tests\*Test.php`), each older script test (`tests\*_test.php`) in its own PHP process, and the API tests (`tests\Api`). |
+| `npm run test:e2e` | Browser tests with Playwright (`tests\e2e`): a customer orders from the menu and the kitchen confirms it, and every main page loads without script errors or Content-Security-Policy blocks. First run once: `npx playwright install chromium`. |
 | `composer analyse` | Static analysis with PHPStan (level 6, PHP 8.1–8.5). Issues that existed when it was added are listed in `phpstan-baseline.neon`; only new ones fail. Fixing a listed issue? Run `vendor\bin\phpstan analyse --generate-baseline=phpstan-baseline.neon` to shrink the list. |
 | `composer lint` | Syntax-checks every PHP file. |
-| `composer check` | All three, as CI runs them. |
+| `composer check` | Lint, analysis and PHP tests, as CI runs them. |
 
-GitHub Actions (`.github\workflows\ci.yml`) runs `composer check` and `composer audit` on PHP 8.5, plus the syntax check on PHP 8.1 (the oldest PHP the site supports), on every push and pull request. A script test passes when it exits normally and prints "… tests passed."; it can still be run alone, e.g. `C:\xampp\php\php.exe tests\money_test.php`.
+### The API and browser tests
+
+They run the real site over HTTP, the way a phone or browser would, in an isolated test copy (`tests\Support\TestEnvironment.php`):
+
+- **Database:** `rice_moto_test`, dropped and rebuilt from `schema.sql` + `seed.sql` on every run and emptied before each test. They never touch `rice_moto`. They connect with an account that may create databases and users: by default XAMPP's `root` with no password. Elsewhere set `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_ADMIN_USER` and `TEST_DB_ADMIN_PASS` (and `TEST_DB_NAME`, which must end in `_test`). The site itself uses a separate MySQL account, `rice_moto_test`, created by the tests with rights on the test database only.
+- **Site:** PHP's built-in server with its own settings (`APP_ENV=testing`) and runtime folder in the system temp folder. It never reads `.env`, never writes to `var\`, never sends email (emails are captured so tests can check them), and talks to a fake PayMongo (`tests\Support\fake-paymongo.php`) instead of the real one.
+- Without a reachable database the API tests are **skipped** with the reason shown; CI sets `REQUIRE_DB_TESTS=1` so they fail instead. Set `KEEP_TEST_FILES=1` to keep the temp folder (site error log, captured emails, fake PayMongo state) after a run.
+
+What they cover: server-side prices, stock reserved on ordering and returned exactly once on cancelling, out-of-stock and low-stock refusals rolling back the whole order, store hours, promo minimums and use limits, counter cash; the PayMongo checkout amount, webhook signature and replay checks, payments recorded once and only after PayMongo's API confirms them, wrong amounts refused, refunds (in full, once, retried by an admin, or after a late payment); and who may use each API and page, form tokens, deactivated accounts and temporary passwords. `AccessControlTest` fails when a protected endpoint or page is added without being listed there with its roles.
+
+GitHub Actions (`.github\workflows\ci.yml`) runs `composer check` and `composer audit` on PHP 8.5 with a MariaDB 10.11 database, the browser tests, and the syntax check on PHP 8.1 (the oldest PHP the site supports), on every push and pull request. A script test passes when it exits normally and prints "… tests passed."; it can still be run alone, e.g. `C:\xampp\php\php.exe tests\money_test.php`.
 
 ## Database migrations
 

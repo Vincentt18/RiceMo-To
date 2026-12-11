@@ -79,7 +79,7 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.use_only_cookies', '1');
     // Session files must outlive the longest idle limit (24 h max), or PHP's cleanup would end a
     // kitchen sign-in early. A private folder keeps other sites' shorter cleanup off our sessions.
-    $sessionDir = dirname(__DIR__, 2) . '/var/sessions';
+    $sessionDir = app_var_dir() . '/sessions';
     if ((is_dir($sessionDir) || @mkdir($sessionDir, 0700, true)) && is_writable($sessionDir)) {
         session_save_path($sessionDir);
         ini_set('session.gc_maxlifetime', '86400');

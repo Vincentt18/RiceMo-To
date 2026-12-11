@@ -1,5 +1,14 @@
 # Rice Mo’To UI changelog
 
+## Tests for money, stock, payments and access, plus browser tests (2026-12-11)
+
+**For developers**
+- **API tests** (`tests/Api`, 46 tests, part of `composer test`) run the real site over HTTP against an isolated test database (`rice_moto_test`) and a fake PayMongo. They cover ordering (server prices, stock reserved and returned exactly once, rollback when an ingredient runs out, store hours, promo limits, counter cash), the order lifecycle, online payments (webhook signature, replays, amounts, refunds) and access control for every API and page.
+- **Browser tests** (`npm run test:e2e`, Playwright): a customer orders from the menu through checkout and the kitchen confirms it; every main page loads without script errors or Content-Security-Policy blocks.
+- CI runs both against MariaDB 10.11.
+- To run the site in isolation, the app now honours `RICE_MOTO_ENV_FILE` and `RICE_MOTO_VAR_DIR` (process environment only, never `.env`). With `APP_ENV=testing` emails go to `MAIL_CAPTURE_FILE` instead of being sent, and PayMongo calls may go to `PAYMONGO_API_URL`. A live site sets none of these, so nothing changes there.
+- Findings: none of the tested money, stock, payment or access rules was broken. Spot checks that the tests catch real breakage: removing the payment-amount check, the pending-only cancel rule, the webhook signature check, or an allowed CSP source each made a test fail.
+
 ## Automatic checks (CI), PHPUnit, PHPStan and tracked database migrations (2026-12-11)
 
 **For developers**

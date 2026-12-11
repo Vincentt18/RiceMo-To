@@ -10,6 +10,9 @@ final class MailService
 {
     public static function isConfigured(): bool
     {
+        if (app_is_testing()) {
+            return true; // captured to MAIL_CAPTURE_FILE, see send()
+        }
         $config = self::settings();
         return $config['host'] !== ''
             && $config['port'] >= 1
@@ -31,6 +34,10 @@ final class MailService
 
     public static function send(string $toEmail, string $toName, string $subject, string $textBody, ?string $htmlBody = null): void
     {
+        if (app_is_testing()) {
+            self::capture($toEmail, $toName, $subject, $textBody);
+            return;
+        }
         $config = self::settings();
         if (!self::isConfigured()) {
             throw new RuntimeException('SMTP configuration is incomplete.');
@@ -68,6 +75,19 @@ final class MailService
             $mailer->send();
         } catch (PHPMailerException $e) {
             throw new RuntimeException('SMTP delivery failed: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /** Tests (APP_ENV=testing): append the email to MAIL_CAPTURE_FILE as one JSON line; never send it. */
+    private static function capture(string $toEmail, string $toName, string $subject, string $textBody): void
+    {
+        $file = trim((string)env_value('MAIL_CAPTURE_FILE'));
+        if ($file === '') {
+            throw new RuntimeException('APP_ENV=testing needs MAIL_CAPTURE_FILE; emails are never sent while testing.');
+        }
+        $line = json_encode(['to' => $toEmail, 'name' => $toName, 'subject' => $subject, 'text' => $textBody], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (file_put_contents($file, $line . "\n", FILE_APPEND | LOCK_EX) === false) {
+            throw new RuntimeException('Could not write the captured email.');
         }
     }
 

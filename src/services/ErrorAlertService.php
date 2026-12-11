@@ -103,7 +103,7 @@ final class ErrorAlertService
     /** File-based (not the database, which may be what failed). Locked so parallel errors count correctly. */
     private static function claimSendSlot(int $now): ?int
     {
-        $directory = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'log';
+        $directory = app_var_dir() . DIRECTORY_SEPARATOR . 'log';
         if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) return null;
         $handle = @fopen($directory . DIRECTORY_SEPARATOR . 'error-alerts.json', 'c+');
         if ($handle === false) return null; // can't keep count: better no email than a flood
