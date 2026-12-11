@@ -11,7 +11,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-infinityfree.ps1
 
 This creates in `dist\`:
 
-- `rice-moto-infinityfree-part1.zip`, `-part2.zip`, `-part3.zip`: each under InfinityFree's 10 MB upload limit
+- `rice-moto-infinityfree-part1.zip` (about 2 MB): the whole site. If the site ever grows past InfinityFree's 10 MB upload limit, the build splits it into `-part2.zip` and so on; upload every part.
 - `INSTALLER-URL.txt`: your **private** installer address (`/install-<random>.php`). A new random one is made on every build.
 
 ## 2. Create the database (InfinityFree control panel)
@@ -92,6 +92,6 @@ Rebuild, then upload and unzip the parts over the existing files. Don't delete `
 | InfinityFree "403 Forbidden" on the home page | The files are in a subfolder, or `htdocs/.htaccess` wasn't extracted. Re-check step 3.4. |
 | InfinityFree "500 Internal Server Error" | A `php_flag`/`php_value` line was added to an `.htaccess`. Remove it. |
 | Installer page is 404 | Wrong URL (check `INSTALLER-URL.txt` from the *same* build), or it was already deleted. Rebuild and upload only `public/install-*.php`. |
-| Images or styles missing | Not all three zip parts were extracted. |
+| Images or styles missing | Not every zip part was extracted (check `dist\` for `-part2.zip` and later parts). |
 | Can't sign in after registering | The email isn't verified yet. Fix SMTP settings in the installer. |
 | Map / delivery fee doesn't load | InfinityFree free plans can block some outbound requests. Try again later, or upgrade the plan. |
