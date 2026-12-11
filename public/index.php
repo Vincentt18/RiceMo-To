@@ -75,18 +75,18 @@ try {
     error_log('Unable to load homepage order metrics: ' . (string)$e);
 }
 $galleryImages = [
-    ['src' => '/assets/images/gallery-photo-01.jpg', 'title' => 'Our dining area', 'caption' => 'Light-filled seating and our signature bicycle display.', 'alt' => 'Rice Mo’To dining area with wooden tables and a bicycle on the wall.'],
-    ['src' => '/assets/images/gallery-photo-02.jpg', 'title' => 'Inside Rice Mo’To', 'caption' => 'A cozy evening in our dining space.', 'alt' => 'Warmly lit Rice Mo’To interior with wooden tables and counter.'],
-    ['src' => '/assets/images/gallery-photo-03.png', 'title' => 'A table of friends', 'caption' => 'Thanks for dining with us!', 'alt' => 'Photo collage of friends sharing a meal at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-04.png', 'title' => 'Dinner with family', 'caption' => 'Good food is better when shared.', 'alt' => 'Photo collage of a mother and daughter enjoying dinner at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-05.png', 'title' => 'Sharing a meal', 'caption' => 'Making memories around the table.', 'alt' => 'Photo collage of a family sharing a meal at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-06.png', 'title' => 'Friends at the bike wall', 'caption' => 'A good meal and even better company.', 'alt' => 'Photo collage of three friends dining beneath the bicycle display.'],
-    ['src' => '/assets/images/gallery-photo-07.png', 'title' => 'Dinner for two', 'caption' => 'A favorite spot for a cozy dinner.', 'alt' => 'Photo collage of a couple enjoying a meal together.'],
-    ['src' => '/assets/images/gallery-photo-08.png', 'title' => 'Student group dinner', 'caption' => 'Gathering together after a busy day.', 'alt' => 'Photo collage of friends sharing dinner around a table.'],
-    ['src' => '/assets/images/gallery-photo-09.png', 'title' => 'Friends at Rice Mo’To', 'caption' => 'Good times, generous servings.', 'alt' => 'Photo collage of friends enjoying a meal at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-10.png', 'title' => 'Hotpot with friends', 'caption' => 'Pull up a chair and dig in.', 'alt' => 'Photo collage of two friends sharing hotpot at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-11.png', 'title' => 'Family dinner', 'caption' => 'A table full of smiles.', 'alt' => 'Photo collage of a family dining together at Rice Mo’To.'],
-    ['src' => '/assets/images/gallery-photo-12.png', 'title' => 'Good food, good company', 'caption' => 'Thank you for making Rice Mo’To part of your day.', 'alt' => 'Photo collage of friends sharing a meal beneath the glowing bicycle display.'],
+    ['src' => '/assets/images/gallery-dining-area.webp', 'title' => 'Our dining area', 'caption' => 'Light-filled seating and our signature bicycle display.', 'alt' => 'Rice Mo’To dining area with wooden tables and a bicycle on the wall.'],
+    ['src' => '/assets/images/about-us-interior.webp', 'title' => 'Inside Rice Mo’To', 'caption' => 'A cozy evening in our dining space.', 'alt' => 'Warmly lit Rice Mo’To interior with wooden tables and counter.'],
+    ['src' => '/assets/images/gallery-photo-03.webp', 'title' => 'A table of friends', 'caption' => 'Thanks for dining with us!', 'alt' => 'Photo collage of friends sharing a meal at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-04.webp', 'title' => 'Dinner with family', 'caption' => 'Good food is better when shared.', 'alt' => 'Photo collage of a mother and daughter enjoying dinner at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-05.webp', 'title' => 'Sharing a meal', 'caption' => 'Making memories around the table.', 'alt' => 'Photo collage of a family sharing a meal at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-06.webp', 'title' => 'Friends at the bike wall', 'caption' => 'A good meal and even better company.', 'alt' => 'Photo collage of three friends dining beneath the bicycle display.'],
+    ['src' => '/assets/images/gallery-photo-07.webp', 'title' => 'Dinner for two', 'caption' => 'A favorite spot for a cozy dinner.', 'alt' => 'Photo collage of a couple enjoying a meal together.'],
+    ['src' => '/assets/images/gallery-photo-08.webp', 'title' => 'Student group dinner', 'caption' => 'Gathering together after a busy day.', 'alt' => 'Photo collage of friends sharing dinner around a table.'],
+    ['src' => '/assets/images/gallery-photo-09.webp', 'title' => 'Friends at Rice Mo’To', 'caption' => 'Good times, generous servings.', 'alt' => 'Photo collage of friends enjoying a meal at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-10.webp', 'title' => 'Hotpot with friends', 'caption' => 'Pull up a chair and dig in.', 'alt' => 'Photo collage of two friends sharing hotpot at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-11.webp', 'title' => 'Family dinner', 'caption' => 'A table full of smiles.', 'alt' => 'Photo collage of a family dining together at Rice Mo’To.'],
+    ['src' => '/assets/images/gallery-photo-12.webp', 'title' => 'Good food, good company', 'caption' => 'Thank you for making Rice Mo’To part of your day.', 'alt' => 'Photo collage of friends sharing a meal beneath the glowing bicycle display.'],
 ];
 require __DIR__ . '/../src/includes/head.php';
 ?>
@@ -213,13 +213,13 @@ require __DIR__ . '/../src/includes/head.php';
       <div class="about-layout">
         <div class="about-gallery" data-about-carousel role="group" aria-label="Photos of Rice Mo’To">
           <figure class="about-gallery-slide is-active" data-about-slide data-caption="A cozy stop, made for good food." aria-hidden="false">
-            <img src="assets/images/about-us-interior.jpg" alt="Inside Rice Mo’To, with warm lighting, wooden tables, a service counter, and a motorcycle display." loading="lazy">
+            <img src="assets/images/about-us-interior.webp" alt="Inside Rice Mo’To, with warm lighting, wooden tables, a service counter, and a motorcycle display." loading="lazy">
           </figure>
           <figure class="about-gallery-slide" data-about-slide data-caption="Pull up a chair and stay awhile." aria-hidden="true">
-            <img src="assets/images/gallery-dining-area.jpg" alt="Rice Mo’To dining area with wooden tables and the signature bicycle display." loading="lazy">
+            <img src="assets/images/gallery-dining-area.webp" alt="Rice Mo’To dining area with wooden tables and the signature bicycle display." loading="lazy">
           </figure>
           <figure class="about-gallery-slide" data-about-slide data-caption="Good evenings start around the table." aria-hidden="true">
-            <img src="assets/images/gallery-dining-evening.jpg" alt="Warm evening light inside the Rice Mo’To dining area." loading="lazy">
+            <img src="assets/images/gallery-dining-evening.webp" alt="Warm evening light inside the Rice Mo’To dining area." loading="lazy">
           </figure>
           <div class="about-gallery-shade" aria-hidden="true"></div>
           <div class="about-gallery-caption">
@@ -259,9 +259,9 @@ require __DIR__ . '/../src/includes/head.php';
             <summary class="about-sharing-summary">
               <span class="about-card-kicker">Around our table</span>
               <span class="about-photo-stack" aria-hidden="true">
-                <img src="assets/images/gallery-dining-area.jpg" alt="">
-                <img src="assets/images/gallery-dining-evening.jpg" alt="">
-                <img src="assets/images/about-us-interior.jpg" alt="">
+                <img src="assets/images/gallery-dining-area.webp" alt="">
+                <img src="assets/images/gallery-dining-evening.webp" alt="">
+                <img src="assets/images/about-us-interior.webp" alt="">
               </span>
               <span class="about-sharing-title">Good food is better shared.</span>
               <span class="about-sharing-action">Take a look <span aria-hidden="true">↗</span></span>
@@ -339,7 +339,7 @@ require __DIR__ . '/../src/includes/head.php';
     <div class="services-container mx-auto px-5">
       <h2 class="services-heading">Our <em>Services</em></h2>
       <div class="services-banner">
-        <img src="/assets/images/services-storefront.jpg" alt="Rice Mo’To storefront sign lit up at night" loading="lazy">
+        <img src="/assets/images/services-storefront.webp" alt="Rice Mo’To storefront sign lit up at night" loading="lazy">
       </div>
       <div class="services-grid">
         <article class="service-card" data-reveal>

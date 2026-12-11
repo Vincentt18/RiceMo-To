@@ -9,6 +9,10 @@ import { setupOrderNotifications } from './notifications.js';
 import { setupPayments } from './payments.js';
 import { previewOrders } from './preview.js';
 
+// How often an open Track Order page checks for updates. Each check is a request, and free hosts
+// such as InfinityFree cap requests per day, so this stays at 15 s rather than near-real-time.
+const REFRESH_MS = 15000;
+
 const root = document.querySelector('[data-orders-list]');
 if (root) init(root);
 
@@ -351,7 +355,7 @@ function init(root) {
   async function refresh() {
     if ((document.visibilityState === 'hidden' && !notifications.isOn()) || refreshing) return;
     if ((cancelDialog instanceof HTMLDialogElement && cancelDialog.open) || ratingDialog.isOpen() || cancellationInProgress) {
-      refreshTimer = window.setTimeout(refresh, 8000);
+      refreshTimer = window.setTimeout(refresh, REFRESH_MS);
       return;
     }
     refreshing = true;
@@ -378,7 +382,7 @@ function init(root) {
     } finally {
       refreshing = false;
       window.clearTimeout(refreshTimer);
-      if (document.visibilityState !== 'hidden') refreshTimer = window.setTimeout(refresh, 8000);
+      if (document.visibilityState !== 'hidden') refreshTimer = window.setTimeout(refresh, REFRESH_MS);
       else if (notifications.isOn()) refreshTimer = window.setTimeout(refresh, 30000);
     }
   }

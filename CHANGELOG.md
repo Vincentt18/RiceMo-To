@@ -1,5 +1,13 @@
 # Rice Mo’To UI changelog
 
+## Lighter site for free hosting (2026-12-12)
+
+**For customers.** The homepage and sign-in page load faster, especially on mobile data. Photos look the same.
+- **Smaller photos.** All photos are now WebP. The images folder went from 20 MB to 1.4 MB: each gallery collage dropped from about 1.1 MB to about 80 KB. `rice-moto-seal.png` and the app icons are unchanged.
+- **Unused and duplicate photos removed.** Ten photos that no page used were deleted. `gallery-photo-01.jpg` and `gallery-photo-02.jpg` were copies of `gallery-dining-area` and `about-us-interior`, so the gallery now uses those.
+- **Track Order checks for updates every 15 seconds instead of 8** (`REFRESH_MS` in `assets/js/orders/main.js`). This roughly halves the requests from customers watching their order, which matter on hosts that limit requests per day, such as InfinityFree.
+- The service worker version is now `rm-2026-12-12-1`, so installed apps drop their cached copies of the old photos.
+
 ## No admin page runs SQL itself any more (2026-12-11)
 
 **For developers.** Nothing changes for owners or staff. The new tests below were written first, passed on the old code, and still pass.

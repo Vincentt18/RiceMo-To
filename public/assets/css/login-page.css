@@ -28,7 +28,7 @@
   overflow: hidden;
   padding: clamp(2rem, 4vw, 3.75rem);
   border-radius: 1.75rem;
-  background: #211a16 url("/assets/images/restaurant-interior.jpg") 50% 50%/cover no-repeat;
+  background: #211a16 url("/assets/images/restaurant-interior.webp") 50% 50%/cover no-repeat;
   color: #fff;
   isolation: isolate;
 }
