@@ -118,57 +118,8 @@ function explain_pdo_error(PDOException $error): string
 /** Splits an SQL file into statements, respecting quotes and comments. */
 function split_sql(string $sql): array
 {
-    $statements = [];
-    $buffer = '';
-    $quote = null;
-    $length = strlen($sql);
-    for ($i = 0; $i < $length; $i++) {
-        $char = $sql[$i];
-        $next = $sql[$i + 1] ?? '';
-        if ($quote === null) {
-            if ($char === '-' && $next === '-') {
-                $end = strpos($sql, "\n", $i);
-                $i = $end === false ? $length : $end;
-                $buffer .= "\n";
-                continue;
-            }
-            if ($char === '#' ) {
-                $end = strpos($sql, "\n", $i);
-                $i = $end === false ? $length : $end;
-                continue;
-            }
-            if ($char === '/' && $next === '*') {
-                $end = strpos($sql, '*/', $i + 2);
-                $i = $end === false ? $length : $end + 1;
-                continue;
-            }
-            if ($char === "'" || $char === '"' || $char === '`') {
-                $quote = $char;
-            } elseif ($char === ';') {
-                if (trim($buffer) !== '') {
-                    $statements[] = trim($buffer);
-                }
-                $buffer = '';
-                continue;
-            }
-        } elseif ($char === '\\' && $quote !== '`') {
-            $buffer .= $char . $next;
-            $i++;
-            continue;
-        } elseif ($char === $quote) {
-            if ($next === $quote) {
-                $buffer .= $char . $next;
-                $i++;
-                continue;
-            }
-            $quote = null;
-        }
-        $buffer .= $char;
-    }
-    if (trim($buffer) !== '') {
-        $statements[] = trim($buffer);
-    }
-    return $statements;
+    require_once dirname(__DIR__) . '/src/services/MigrationRunner.php';
+    return MigrationRunner::splitSql($sql);
 }
 
 $requiredTables = ['users', 'login_attempts', 'api_rate_limits', 'email_verification_limits', 'password_reset_codes',
@@ -404,6 +355,23 @@ if ($action === 'install') {
             $fixedPayments = $pdo->exec("UPDATE orders SET payment_status='paid' WHERE status='completed' AND order_type<>'delivery' AND payment_method='cod' AND payment_status<>'paid'");
             if ($fixedPayments) {
                 $messages[] = ['ok', 'Fixed ' . (int)$fixedPayments . ' completed counter order(s) that were wrongly marked unpaid.'];
+            }
+
+            // Database migrations (database/migrations), tracked in schema_migrations. The import above and
+            // the upgrades before this bring the database up to date, so a database that is not tracked
+            // yet only records the current files; after that, each new file is applied once.
+            $migrationsDir = $root . '/database/migrations';
+            if (is_dir($migrationsDir)) {
+                require_once $root . '/src/services/MigrationRunner.php';
+                $runner = new MigrationRunner($pdo, $migrationsDir);
+                if (!$runner->isTracked()) {
+                    $recorded = $runner->baseline();
+                    $messages[] = ['ok', 'Started tracking database changes (' . $recorded . ' already included).'];
+                } else {
+                    foreach ($runner->migrate() as $migration) {
+                        $messages[] = ['ok', 'Upgraded the database: applied ' . e($migration) . '.'];
+                    }
+                }
             }
 
             // Write .env (keep secrets that already exist so codes/tokens stay valid).

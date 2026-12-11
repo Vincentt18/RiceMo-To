@@ -6,7 +6,7 @@ Rice Mo’To is a PHP 8 / MySQL 8+ ordering, kitchen, delivery, and inventory ap
 
 1. Install Node dependencies and generate the production Tailwind stylesheet with `npm install` and `npm run build:css`.
 2. Start Apache and MySQL.
-3. For a fresh database, import `database\schema.sql`, then `database\seed.sql` using phpMyAdmin or the MySQL CLI. `seed.sql` seeds menu/catalog data only and does **not** create user accounts. For an existing database, apply pending SQL files under `database\migrations` in date order.
+3. For a fresh database, import `database\schema.sql`, then `database\seed.sql` using phpMyAdmin or the MySQL CLI. `seed.sql` seeds menu/catalog data only and does **not** create user accounts. Then record the included migrations with `php scripts\migrate.php --baseline` (see *Database migrations*). For an existing database, run `php scripts\migrate.php`.
    The Privacy Notice and Terms are draft copy for legal review; confirm the business's legal name and have Philippine counsel review them before production.
 4. Configure `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` in the PHP process environment or ignored `.env` file. The application rejects the MySQL `root` account; use a dedicated account with access only to `rice_moto`.
 5. Configure an Apache virtual host with `DocumentRoot "C:/xampp/htdocs/Rice_Moto/public"` and grant access to that directory. Do not expose the repository root as the web root.
@@ -68,7 +68,34 @@ C:\xampp\php\php.exe -S 127.0.0.1:8085 -t C:\xampp\htdocs\Rice_Moto\public
 - Online orders left unpaid for 30 minutes are cancelled and their stock returned automatically while the site is in use (no cron needed). To make this happen overnight too, schedule it: on Windows run `powershell -ExecutionPolicy Bypass -File scripts\register-expiry-task.ps1` (task `RiceMotoExpireUnpaidOrders`, every 5 minutes; `-Remove` deletes it); on Linux use cron with `*/5 * * * * php /path/to/Rice_Moto/scripts/expire-unpaid-orders.php`; on hosts without cron, set `CRON_TOKEN` (32+ random characters) in `.env` and have an outside scheduler open `https://YOUR-SITE/api/cron/expire-unpaid.php?token=CRON_TOKEN` every 5 minutes.
 - The kitchen board polls every 20 seconds (once a minute in a background tab, so new-order alerts still sound) and prevents overlapping refreshes. Browsers keep sound off until someone taps the page: the board's **🔔 Turn on sound** button shows until then.
 - Kitchen (staff) and rider sign-ins stay active for 12 idle hours, one shift; set `STAFF_IDLE_TIMEOUT_MINUTES` (30–1440) to change it. Admins and customers are signed out after 30 idle minutes, so sign the kitchen tablet in with a **staff** account, not an admin. Sessions are stored in `var/sessions` (must be writable, outside the web root).
-- Run the tests with `C:\xampp\php\php.exe tests\money_test.php`, `tests\validation_test.php`, `tests\order_status_rules_test.php`, `tests\delivery_estimate_test.php`, `tests\map_config_test.php`, `tests\report_test.php`, `tests\shift_test.php`, `tests\team_account_test.php`, `tests\order_rating_test.php`, `tests\error_alert_test.php`, `tests\session_timeout_test.php`, `tests\paymongo_test.php`, `tests\google_auth_test.php` and `tests\chatbot_test.php`. Each one prints "… tests passed." or stops at the first failure.
+- Tests and checks are described under *Tests and checks* below.
+
+## Tests and checks
+
+Install the development tools once with `composer install` (they are never included in the InfinityFree upload). Then:
+
+| Command | What it does |
+|---|---|
+| `composer test` | Runs every test with PHPUnit: the PHPUnit tests (`tests\*Test.php`) and each script test (`tests\*_test.php`) in its own PHP process. |
+| `composer analyse` | Static analysis with PHPStan (level 6, PHP 8.1–8.5). Issues that existed when it was added are listed in `phpstan-baseline.neon`; only new ones fail. Fixing a listed issue? Run `vendor\bin\phpstan analyse --generate-baseline=phpstan-baseline.neon` to shrink the list. |
+| `composer lint` | Syntax-checks every PHP file. |
+| `composer check` | All three, as CI runs them. |
+
+GitHub Actions (`.github\workflows\ci.yml`) runs `composer check` and `composer audit` on PHP 8.5, plus the syntax check on PHP 8.1 (the oldest PHP the site supports), on every push and pull request. A script test passes when it exits normally and prints "… tests passed."; it can still be run alone, e.g. `C:\xampp\php\php.exe tests\money_test.php`.
+
+## Database migrations
+
+Schema changes are SQL files in `database\migrations`, named `YYYYMMDD_description.sql` and applied in name order. Each applied file is recorded in the `schema_migrations` table, so it runs once.
+
+- `composer migrate -- --status` (or `php scripts\migrate.php --status`) lists applied and pending files and changes nothing.
+- `php scripts\migrate.php` applies pending files.
+- `php scripts\migrate.php --baseline` records every file as applied **without running it**. Use it once on a database that already has every migration: one just created from `schema.sql`, or one kept up to date by hand before tracking existed.
+
+The app account (`DB_USER`) has no `CREATE`/`ALTER` rights, so set an account that does in `MIGRATE_DB_USER` / `MIGRATE_DB_PASS` in `.env` (e.g. a local admin account; for XAMPP `root` works here, though the site itself still refuses it). Without them the script uses `DB_USER`.
+
+To change the schema: add a new migration file **and** make the same change in `database\schema.sql` (fresh installs import `schema.sql` and then baseline, so it must match). Never edit a migration that has already been applied anywhere; add a new one. MySQL applies `ALTER`/`CREATE` immediately, so a file that fails halfway is not recorded: fix the database or the file, then run the migrations again.
+
+On InfinityFree the installer does this for you: on its first run it baselines the database (after its import and upgrade steps), and after that it applies any new migration files in the uploaded package.
 
 ## Verification email
 

@@ -1,5 +1,18 @@
 # Rice Mo’To UI changelog
 
+## Automatic checks (CI), PHPUnit, PHPStan and tracked database migrations (2026-12-11)
+
+**For developers**
+- **One command runs every test:** `composer test` (PHPUnit). The 14 existing script tests run unchanged, each in its own PHP process; new PHPUnit tests go in `tests/*Test.php`.
+- **Static analysis:** `composer analyse` runs PHPStan at level 6, checking code against PHP 8.1–8.5. The 149 issues found when it was added are listed in `phpstan-baseline.neon` (they were reviewed: none was a live bug), so only new issues fail.
+- **Syntax check:** `composer lint`. `composer check` runs lint, analysis and tests together.
+- **GitHub Actions** (`.github/workflows/ci.yml`) runs those checks and `composer audit` on PHP 8.5, plus a syntax check on PHP 8.1, on every push and pull request.
+- **Tracked migrations:** `scripts/migrate.php` applies new files in `database/migrations` once each and records them in the new `schema_migrations` table (`--status`, `--baseline`). Uses `MIGRATE_DB_USER` / `MIGRATE_DB_PASS` when set, because the app account cannot alter tables. The InfinityFree installer now baselines on its first run and applies new migration files after that; it shares the SQL splitter (`MigrationRunner::splitSql`).
+- The InfinityFree build leaves development packages (PHPUnit, PHPStan) out of the upload, builds the upload's autoloader without them, restores the local one afterwards, and now includes `database/migrations`.
+
+**Security**
+- PHPMailer updated from 7.2.0 to 7.5.0 (fixes 8 published advisories, including header injection through the Priority property). The minimum is now `^7.5`.
+
 ## Scheduled clean-up of unpaid online orders, and runtime files out of git (2026-12-11)
 
 - Online orders left unpaid for 30 minutes can now be cleared on a schedule everywhere, not only while people use the site:

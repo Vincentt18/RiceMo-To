@@ -1,0 +1,25 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 6
+    # The site must run on PHP 8.1 (the installer's minimum) up to 8.5: PHPStan flags
+    # functions and syntax that do not exist in that range.
+    phpVersion:
+        min: 80100
+        max: 80599
+    paths:
+        - src
+        - public
+        - scripts
+        - deploy
+        - tests
+    excludePaths:
+        - public/assets
+    # Helper functions live in src/includes and src/config and are loaded by bootstrap.php
+    # with require_once, which PHPStan does not follow: scan them so it knows they exist.
+    scanDirectories:
+        - src/includes
+        - src/config
+        - src/middleware
+    tmpDir: var/phpstan-cache

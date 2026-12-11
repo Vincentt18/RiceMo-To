@@ -1,6 +1,10 @@
 {
+    "name": "rice-moto/web",
+    "description": "Rice Mo'To ordering, kitchen, delivery and inventory system",
+    "type": "project",
+    "license": "proprietary",
     "require": {
-        "phpmailer/phpmailer": "^7.2"
+        "phpmailer/phpmailer": "^7.5"
     },
     "autoload": {
         "classmap": [
@@ -10,5 +14,27 @@
     },
     "config": {
         "optimize-autoloader": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5",
+        "phpstan/phpstan": "^2.4"
+    },
+    "scripts": {
+        "lint": "@php scripts/lint.php",
+        "test": "@php vendor/bin/phpunit",
+        "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test"
+        ],
+        "migrate": "@php scripts/migrate.php"
+    },
+    "scripts-descriptions": {
+        "lint": "Syntax-check every PHP file",
+        "test": "Run all tests",
+        "analyse": "Static analysis (PHPStan)",
+        "check": "Lint, analyse and test (what CI runs)",
+        "migrate": "Apply pending database migrations"
     }
 }
