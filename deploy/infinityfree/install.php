@@ -411,6 +411,10 @@ if ($action === 'install') {
             if (strlen($hmac) < 32 || str_starts_with($hmac, 'replace-')) {
                 $hmac = bin2hex(random_bytes(32));
             }
+            $cronToken = $existing['CRON_TOKEN'] ?? '';
+            if (strlen($cronToken) < 32) {
+                $cronToken = bin2hex(random_bytes(24));
+            }
             $adminCount = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1")->fetchColumn();
             $bootstrap = $existing['ADMIN_BOOTSTRAP_TOKEN'] ?? '';
             if ($adminCount > 0) {
@@ -455,6 +459,8 @@ if ($action === 'install') {
                 '# Online payments (PayMongo: GCash, Maya, cards). Blank = cash only.',
                 env_line('PAYMONGO_SECRET_KEY', $form['PAYMONGO_SECRET_KEY']),
                 env_line('PAYMONGO_WEBHOOK_SECRET', $form['PAYMONGO_WEBHOOK_SECRET']),
+                '# Secret for the scheduled clean-up address /api/cron/expire-unpaid.php?token=… (see DEPLOY.md).',
+                env_line('CRON_TOKEN', $cronToken),
                 '',
                 '# Continue with Google (sign-in and sign-up). Blank = email and password only.',
                 env_line('GOOGLE_CLIENT_ID', $form['GOOGLE_CLIENT_ID']),
@@ -478,6 +484,10 @@ if ($action === 'install') {
             @file_put_contents($lockPath, date(DATE_ATOM));
             @unlink($root . '/var/log/uptime-state.txt'); // forget any old "database down" state
             $messages[] = ['ok', 'Saved the server configuration to <code>htdocs/.env</code>.'];
+            if (($existing['PAYMONGO_SECRET_KEY'] ?? '') !== '') {
+                $cronUrl = rtrim($form['APP_URL'], '/') . '/api/cron/expire-unpaid.php?token=' . $cronToken;
+                $messages[] = ['next', '<b>Recommended: schedule the unpaid-order clean-up.</b> Have a free scheduler such as cron-job.org open this address every 5 minutes (keep it private):<br><code class="secret">' . e($cronUrl) . '</code>'];
+            }
 
             if ($bootstrap !== '') {
                 $messages[] = ['next', '<b>Next: create your administrator.</b><br>Open <a href="/setup-admin.php" target="_blank">/setup-admin.php</a> and paste this setup secret:<br><code class="secret">' . e($bootstrap) . '</code><br>Then come back here and click <b>Delete installer</b>.'];
