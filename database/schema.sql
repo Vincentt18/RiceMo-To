@@ -1,0 +1,286 @@
+CREATE DATABASE IF NOT EXISTS rice_moto CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE rice_moto;
+
+CREATE TABLE users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  phone VARCHAR(32) NULL,
+  password_hash VARCHAR(255) NULL,
+  role ENUM('customer','staff','rider','admin') NOT NULL DEFAULT 'customer',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  rider_online TINYINT(1) NOT NULL DEFAULT 1,
+  rider_break_until DATETIME NULL,
+  auth_version INT UNSIGNED NOT NULL DEFAULT 0,
+  must_change_password TINYINT(1) NOT NULL DEFAULT 0,
+  order_emails TINYINT(1) NOT NULL DEFAULT 1,
+  email_verified_at DATETIME NULL,
+  verification_token_hash CHAR(64) NULL,
+  verification_token_expires_at DATETIME NULL,
+  google_sub VARCHAR(64) NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE login_attempts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email_hash CHAR(64) NOT NULL,
+  ip_hash CHAR(64) NOT NULL,
+  attempted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_login_attempts_email_time (email_hash, attempted_at),
+  INDEX idx_login_attempts_ip_time (ip_hash, attempted_at),
+  INDEX idx_login_attempts_attempted_at (attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE api_rate_limits (
+  bucket_hash CHAR(64) NOT NULL PRIMARY KEY,
+  window_started_at BIGINT UNSIGNED NOT NULL,
+  request_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  INDEX idx_api_rate_limits_window (window_started_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE email_verification_limits (
+  email_hash CHAR(64) NOT NULL PRIMARY KEY,
+  failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  send_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  send_date DATE NULL,
+  last_sent_at DATETIME NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE password_reset_codes (
+  email_hash CHAR(64) NOT NULL PRIMARY KEY,
+  code_hash CHAR(64) NULL,
+  expires_at DATETIME NULL,
+  failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  send_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  send_date DATE NULL,
+  last_sent_at DATETIME NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE store_settings (
+  id TINYINT UNSIGNED PRIMARY KEY DEFAULT 1,
+  store_name VARCHAR(120) NOT NULL DEFAULT 'Rice Mo’To',
+  is_open TINYINT(1) NOT NULL DEFAULT 1,
+  address VARCHAR(255) NOT NULL DEFAULT 'Manila, Philippines',
+  contact_phone VARCHAR(32) NOT NULL DEFAULT '0917 000 0000',
+  contact_email VARCHAR(190) NOT NULL DEFAULT 'ricemoto.store@gmail.com',
+  business_hours VARCHAR(120) NOT NULL DEFAULT 'Daily · 10:00 AM – 10:00 PM',
+  open_time TIME NOT NULL DEFAULT '10:00:00',
+  close_time TIME NOT NULL DEFAULT '22:00:00',
+  latitude DECIMAL(10,7) NOT NULL DEFAULT 13.8317970,
+  longitude DECIMAL(10,7) NOT NULL DEFAULT 120.6298200,
+  max_delivery_km DECIMAL(7,2) NOT NULL DEFAULT 15.00,
+  base_delivery_fee DECIMAL(8,2) NOT NULL DEFAULT 39.00,
+  per_km_rate DECIMAL(8,2) NOT NULL DEFAULT 12.00,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE categories (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL UNIQUE,
+  slug VARCHAR(90) NOT NULL UNIQUE,
+  sort_order SMALLINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE menu_items (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category_id BIGINT UNSIGNED NULL,
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(140) NOT NULL UNIQUE,
+  description TEXT NULL,
+  image_url VARCHAR(500) NULL,
+  price DECIMAL(10,2) NOT NULL,
+  is_available TINYINT(1) NOT NULL DEFAULT 1,
+  is_featured TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_menu_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE addons (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  price DECIMAL(10,2) NOT NULL,
+  is_available TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE ingredients (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL UNIQUE,
+  unit ENUM('grams','ml','pcs') NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL DEFAULT 0,
+  low_stock_threshold DECIMAL(12,3) NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE recipes (
+  menu_item_id BIGINT UNSIGNED NOT NULL,
+  ingredient_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  PRIMARY KEY (menu_item_id, ingredient_id),
+  CONSTRAINT fk_recipe_item FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE,
+  CONSTRAINT fk_recipe_ingredient FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE addon_recipes (
+  addon_id BIGINT UNSIGNED NOT NULL,
+  ingredient_id BIGINT UNSIGNED NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  PRIMARY KEY (addon_id, ingredient_id),
+  CONSTRAINT fk_addon_recipe_addon FOREIGN KEY (addon_id) REFERENCES addons(id) ON DELETE CASCADE,
+  CONSTRAINT fk_addon_recipe_ingredient FOREIGN KEY (ingredient_id) REFERENCES ingredients(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE promos (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(40) NOT NULL UNIQUE,
+  discount_type ENUM('fixed','percent') NOT NULL,
+  discount_value DECIMAL(10,2) NOT NULL,
+  minimum_order DECIMAL(10,2) NOT NULL DEFAULT 0,
+  max_uses INT UNSIGNED NOT NULL DEFAULT 100,
+  max_uses_per_user INT UNSIGNED NOT NULL DEFAULT 1,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  starts_at DATETIME NULL,
+  ends_at DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE orders (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_number VARCHAR(24) NOT NULL UNIQUE,
+  user_id BIGINT UNSIGNED NULL,
+  created_by BIGINT UNSIGNED NULL,
+  rider_id BIGINT UNSIGNED NULL,
+  order_type ENUM('delivery','takeout','dine_in') NOT NULL,
+  status ENUM('pending','confirmed','preparing','ready','out_for_delivery','completed','cancelled') NOT NULL DEFAULT 'pending',
+  payment_method ENUM('cod','sandbox','online') NOT NULL DEFAULT 'cod',
+  payment_status ENUM('unpaid','paid','refunded') NOT NULL DEFAULT 'unpaid',
+  payment_reference VARCHAR(64) NULL,
+  paid_via VARCHAR(20) NULL,
+  paid_at DATETIME NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  discount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total DECIMAL(10,2) NOT NULL,
+  promo_code VARCHAR(40) NULL,
+  customer_name VARCHAR(120) NOT NULL,
+  customer_phone VARCHAR(32) NOT NULL,
+  delivery_address VARCHAR(500) NULL,
+  delivery_lat DECIMAL(10,7) NULL,
+  delivery_lng DECIMAL(10,7) NULL,
+  delivery_distance_km DECIMAL(7,2) NULL,
+  delivery_route_json TEXT NULL,
+  notes VARCHAR(500) NULL,
+  confirmed_at DATETIME NULL,
+  completed_at DATETIME NULL,
+  cancelled_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_order_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_order_rider FOREIGN KEY (rider_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_orders_status_created (status, created_at),
+  INDEX idx_orders_user_created (user_id, created_at),
+  INDEX idx_orders_promo_user (promo_code, user_id),
+  INDEX idx_orders_payment_reference (payment_reference)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE order_items (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT UNSIGNED NOT NULL,
+  menu_item_id BIGINT UNSIGNED NULL,
+  item_name VARCHAR(120) NOT NULL,
+  quantity SMALLINT UNSIGNED NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  line_total DECIMAL(10,2) NOT NULL,
+  options_json JSON NULL,
+  CONSTRAINT fk_order_item_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_item_menu FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE order_status_history (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT UNSIGNED NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  changed_by BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_history_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_user FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE inventory_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ingredient_id BIGINT UNSIGNED NOT NULL,
+  order_id BIGINT UNSIGNED NULL,
+  user_id BIGINT UNSIGNED NULL,
+  action ENUM('stock_in','deduction','restock','wastage','adjustment') NOT NULL,
+  quantity DECIMAL(12,3) NOT NULL,
+  note VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_inventory_ingredient FOREIGN KEY (ingredient_id) REFERENCES ingredients(id),
+  CONSTRAINT fk_inventory_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+  CONSTRAINT fk_inventory_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_inventory_order_action (order_id, action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE delivery_proofs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  rider_id BIGINT UNSIGNED NOT NULL,
+  image_path VARCHAR(500) NOT NULL,
+  cod_remitted_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- Proof follows its order. The rider link stays RESTRICT on purpose: it records who handled the cash,
+  -- so riders are deactivated, never deleted, while they have delivery records.
+  CONSTRAINT fk_proof_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_proof_rider FOREIGN KEY (rider_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE activity_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NULL,
+  action VARCHAR(120) NOT NULL,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id BIGINT UNSIGNED NULL,
+  details_json JSON NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_activity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_activity_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Time in / time out for staff and riders (clock_out_at is NULL while the shift is open).
+CREATE TABLE staff_shifts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  clock_in_at DATETIME NOT NULL,
+  clock_out_at DATETIME NULL,
+  clock_in_by BIGINT UNSIGNED NULL,
+  clock_out_by BIGINT UNSIGNED NULL,
+  edited_by BIGINT UNSIGNED NULL,
+  edited_at DATETIME NULL,
+  edit_reason VARCHAR(255) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_shift_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_shift_in_by FOREIGN KEY (clock_in_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_shift_out_by FOREIGN KEY (clock_out_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_shift_edited_by FOREIGN KEY (edited_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_shift_user_in (user_id, clock_in_at),
+  INDEX idx_shift_in (clock_in_at),
+  INDEX idx_shift_open (clock_out_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Customer ratings: one per completed order (1-5 stars and an optional comment).
+CREATE TABLE order_ratings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NULL,
+  rating TINYINT UNSIGNED NOT NULL,
+  comment VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_rating_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  CONSTRAINT fk_rating_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT chk_rating_range CHECK (rating BETWEEN 1 AND 5),
+  UNIQUE KEY uq_rating_order (order_id),
+  INDEX idx_rating_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO store_settings (id) VALUES (1) ON DUPLICATE KEY UPDATE id = VALUES(id);

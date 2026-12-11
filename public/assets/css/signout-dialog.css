@@ -1,0 +1,108 @@
+.signout-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  max-width: none;
+  margin: auto;
+  padding: 1.75rem;
+  border: 1px solid rgba(24, 24, 27, 0.1);
+  border-radius: 1rem;
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
+}
+
+.signout-dialog::backdrop {
+  background: rgba(24, 24, 27, 0.65);
+  backdrop-filter: blur(3px);
+}
+
+.signout-dialog-content {
+  display: grid;
+  justify-items: start;
+}
+
+.signout-dialog-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  margin-bottom: 1rem;
+  border-radius: 0.85rem;
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.signout-dialog-icon svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.signout-dialog h2 {
+  margin: 0;
+  font: 700 1.25rem/1.4 Inter, sans-serif;
+}
+
+.signout-dialog p {
+  margin: 0.5rem 0 0;
+  color: #71717a;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.signout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.signout-dialog-actions button {
+  min-height: 2.7rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  font: 600 0.92rem/1.2 Inter, sans-serif;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.signout-dialog-actions .signout-dialog-cancel {
+  border-color: #d4d4d8;
+  background: #fff;
+  color: #27272a;
+}
+
+.signout-dialog-cancel:hover {
+  background: #f4f4f5;
+}
+
+.signout-dialog-confirm {
+  background: #b45309;
+  color: #fff;
+}
+
+.signout-dialog-confirm:hover {
+  background: #92400e;
+}
+
+.signout-dialog-actions button:focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .signout-dialog {
+    padding: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signout-dialog-actions button {
+    transition: none;
+  }
+}

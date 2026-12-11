@@ -1,0 +1,28 @@
+# Used when the project root itself is the web root (shared hosting such as
+# InfinityFree, where htdocs cannot be pointed at public/).
+# Preferred setup elsewhere: point DocumentRoot at public/, making this unused.
+
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Optional: force HTTPS once the free SSL certificate is active on the domain.
+  # Uncomment the next two lines only AFTER https:// works in your browser.
+  # RewriteCond %{HTTPS} !=on
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Never serve private application files or folders.
+  RewriteRule ^(?:\.env.*|\.git.*|\.vscode|\.user\.ini|src|database|var|vendor|scripts|tests|node_modules|deploy|dist)(?:/|$) - [F,L]
+  RewriteRule ^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|tailwind\.config\.js|README\.md|CHANGELOG\.md)$ - [F,L]
+
+  # Route everything else into public/ (once; no loops).
+  RewriteCond %{REQUEST_URI} !^/public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Fallback if mod_rewrite is unavailable: deny sensitive file types directly.
+<FilesMatch "^\.|\.(?:env|ini|log|sql|bak|lock|md|ps1|json)$">
+  Require all denied
+</FilesMatch>

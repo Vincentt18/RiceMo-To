@@ -1,0 +1,21 @@
+{
+  "id": "/rider/",
+  "name": "Rice Mo’To Rider",
+  "short_name": "MoTo Rider",
+  "description": "Rice Mo’To rider app: deliveries, route maps, proof of delivery and shift time.",
+  "start_url": "/rider/deliveries.php?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#202124",
+  "theme_color": "#202124",
+  "lang": "en-PH",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Delivery history", "url": "/rider/deliveries.php#history", "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

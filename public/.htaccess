@@ -1,0 +1,25 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<FilesMatch "\.(?:env|ini|log|sql|bak|lock)$">
+  Require all denied
+</FilesMatch>
+
+# Note: php_flag / php_value lines are intentionally NOT used. InfinityFree and
+# many shared hosts return "500 Internal Server Error" for them. PHP settings
+# live in .user.ini and are also enforced in code (src/config/database.php).
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Installable app (PWA): the manifest's file type, and always check for a new service worker.
+AddType application/manifest+json .webmanifest
+<IfModule mod_headers.c>
+  <Files "sw.js">
+    Header set Cache-Control "no-cache"
+    Header set Service-Worker-Allowed "/"
+  </Files>
+</IfModule>

@@ -1,0 +1,140 @@
+# Rice Mo’To
+
+Rice Mo’To is a PHP 8 / MySQL 8+ ordering, kitchen, delivery, and inventory application. The Apache document root must be `Rice_Moto\public`; keep `src\` and `database\` outside the web root.
+
+## Local setup (XAMPP)
+
+1. Install Node dependencies and generate the production Tailwind stylesheet with `npm install` and `npm run build:css`.
+2. Start Apache and MySQL.
+3. For a fresh database, import `database\schema.sql`, then `database\seed.sql` using phpMyAdmin or the MySQL CLI. `seed.sql` seeds menu/catalog data only and does **not** create user accounts. For an existing database, apply pending SQL files under `database\migrations` in date order.
+   The Privacy Notice and Terms are draft copy for legal review; confirm the business's legal name and have Philippine counsel review them before production.
+4. Configure `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` in the PHP process environment or ignored `.env` file. The application rejects the MySQL `root` account; use a dedicated account with access only to `rice_moto`.
+5. Configure an Apache virtual host with `DocumentRoot "C:/xampp/htdocs/Rice_Moto/public"` and grant access to that directory. Do not expose the repository root as the web root.
+6. Ensure PHP has `pdo_mysql` and `fileinfo` enabled and permits outbound HTTPS requests. Delivery routing uses the public OSRM demo service; map tiles are from OpenStreetMap.
+
+For quick local testing you can also run:
+
+```powershell
+C:\xampp\php\php.exe -S 127.0.0.1:8085 -t C:\xampp\htdocs\Rice_Moto\public
+```
+
+## Database backups
+
+- The Windows backup script is `scripts\backup-database.ps1`. It reads the separate read-only `BACKUP_DB_USER` / `BACKUP_DB_PASS` credentials from the ignored `.env`, writes a compressed SQL dump outside the web root to `%USERPROFILE%\Backups\Rice_Moto`, verifies the compressed stream, and retains 30 days of dumps.
+- The local Task Scheduler job `RiceMotoDatabaseBackup` runs daily at 2:00 AM and starts missed runs when available. It uses the current Windows account's interactive logon, so the account must be signed in for the task to run; an elevated administrator must register a service/S4U task if it must run while signed out. Its destination folder is ACL-restricted to the task account, SYSTEM, and local Administrators.
+- Create the backup account separately from the app account. For local MySQL, use a unique secret:
+
+  ```sql
+  CREATE USER 'rice_moto_backup'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_A_SEPARATE_STRONG_PASSWORD';
+  GRANT SELECT, SHOW VIEW ON rice_moto.* TO 'rice_moto_backup'@'127.0.0.1';
+  ```
+
+  Set the matching `BACKUP_DB_USER` and `BACKUP_DB_PASS` in `.env`. The script uses a single-transaction dump and stops if triggers, routines, events, or non-InnoDB tables are added, so the backup grants and dump options can be reviewed before those objects are included.
+- Restore only into a new, empty database first: decompress a `.sql.gz` archive to a temporary SQL file outside the web root, import it with the MySQL client using a temporary private defaults file, and compare table names and row counts before considering a production restore. A local restore test succeeded with all 19 tables and matching row counts; its temporary database and SQL/config files were removed.
+- On production, create the account and scheduled job on the database/application host, adjust the allowed account host, and keep an encrypted off-site copy. These local, ACL-protected dumps do not protect against loss of this computer or disk.
+
+## Production security
+
+- Keep Apache's document root pointed at `public`. PHP disables displayed errors and writes them to `var\log\php-errors.log`, rotating at 5 MiB and retaining five backups; make `var\log` writable by the PHP worker and keep it outside the document root.
+- Set `UPTIME_ALERT_EMAIL` in `.env` to the operator address and configure SMTP to receive an email when database connectivity goes down and when it recovers. Set `ERROR_ALERT_EMAIL` to also get an email when the site has a server error (at most one every 15 minutes; blank uses `UPTIME_ALERT_EMAIL`). Configure an external uptime monitor to poll `/health.php`; it returns only a generic status and lets monitoring detect web-server/network outages that cannot be reported by the application itself.
+- Use a dedicated database account, never `root`. For a local MySQL server, create it with a unique password and only application-level database privileges:
+
+  ```sql
+  CREATE USER 'rice_moto_app'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_A_UNIQUE_STRONG_PASSWORD';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON rice_moto.* TO 'rice_moto_app'@'127.0.0.1';
+  ```
+
+  Change the account host to match the application server's connection source, then set `DB_USER=rice_moto_app` and the same secret in the ignored `.env` file. Do not commit credentials.
+- The application sends an enforced nonce-based Content-Security-Policy. If you add a new third-party script, stylesheet, font, image, or API, explicitly review and allow its origin rather than disabling the policy.
+- Configure TLS at the web server or trusted proxy before launch. Set `APP_HTTPS=true` only after HTTPS is active; the app then sends HSTS. For a TLS-terminating proxy, set this only when that proxy forces HTTPS and does not permit plaintext access to the site.
+
+## Shared hosting (InfinityFree and similar)
+
+- **Quick path:** run `powershell -ExecutionPolicy Bypass -File scripts\build-infinityfree.ps1`, then follow [deploy/infinityfree/DEPLOY.md](deploy/infinityfree/DEPLOY.md). It builds upload-ready zip parts and a one-time web installer that imports the database and writes `.env`.
+
+- Prefer a host where the document root can point at `public/`. If the account root (e.g. `htdocs`) must be the web root, upload the whole project there: the root `.htaccess` blocks `.env`, `src/`, `database/`, `var/`, `vendor/`, `scripts/` and `tests/`, and routes all other requests into `public/`. After uploading, confirm that `/.env`, `/database/schema.sql` and `/var/log/php-errors.log` return 403/404.
+- Without shell access, create the first administrator with `/setup-admin.php` (see *Create your first administrator*), or generate SQL locally and paste it into phpMyAdmin:
+
+  ```powershell
+  C:\xampp\php\php.exe database\create_admin.php --sql --name="Your Name" --email="you@gmail.com" --phone="09170000000"
+  ```
+
+  Omit `--password` to be prompted, and do not save the output (it contains a password hash).
+- Delete any one-time setup or diagnostic PHP files from the server once used.
+- The PowerShell backup task does not run on shared hosting. Export the database from phpMyAdmin (Export → SQL, gzip) at least weekly and before every deployment, and keep copies off the host.
+- Address lookup and routing need the PHP cURL extension or `allow_url_fopen`. Requests identify the site with `APP_URL`, as the OpenStreetMap usage policies require.
+- Register a test account on the live site to confirm SMTP works: accounts cannot sign in until their email is verified.
+- If the host sits behind a reverse proxy, set `TRUSTED_PROXIES` to its documented IPs so rate limits apply per customer instead of per proxy.
+- Online orders left unpaid for 30 minutes are cancelled and their stock returned automatically while the site is in use (no cron needed). Where a scheduler exists, also run `C:\xampp\php\php.exe scripts\expire-unpaid-orders.php` every 5 minutes so this happens overnight too.
+- The kitchen board polls every 20 seconds (once a minute in a background tab, so new-order alerts still sound) and prevents overlapping refreshes. Browsers keep sound off until someone taps the page: the board's **🔔 Turn on sound** button shows until then.
+- Kitchen (staff) and rider sign-ins stay active for 12 idle hours, one shift; set `STAFF_IDLE_TIMEOUT_MINUTES` (30–1440) to change it. Admins and customers are signed out after 30 idle minutes, so sign the kitchen tablet in with a **staff** account, not an admin. Sessions are stored in `var/sessions` (must be writable, outside the web root).
+- Run the tests with `C:\xampp\php\php.exe tests\money_test.php`, `tests\validation_test.php`, `tests\order_status_rules_test.php`, `tests\delivery_estimate_test.php`, `tests\map_config_test.php`, `tests\report_test.php`, `tests\shift_test.php`, `tests\team_account_test.php`, `tests\order_rating_test.php`, `tests\error_alert_test.php`, `tests\session_timeout_test.php`, `tests\paymongo_test.php`, `tests\google_auth_test.php` and `tests\chatbot_test.php`. Each one prints "… tests passed." or stops at the first failure.
+
+## Verification email
+
+Install the Composer dependencies with `composer install`. Composer also autoloads every class in `src\services` and `src\models`: after adding a class file there, run `composer dump-autoload` (the InfinityFree build does this for you). Plain helper functions go in `src\includes` and are loaded by `bootstrap.php`. Configure SMTP in the ignored `.env` file or copy `src\config\mail.example.php` to the ignored `src\config\mail.php`. Never commit either local configuration file. `.env.example` contains placeholders only.
+
+For Gmail SMTP, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_ENCRYPTION=tls`, `SMTP_USER` to the authenticated Gmail account, and `SMTP_PASS` to its App Password (not the normal Google password). Set `MAIL_FROM_ADDRESS` to that same account or a Gmail “Send mail as” alias, and set `MAIL_FROM_NAME="Rice Mo'To"`. `MAIL_REPLY_TO_ADDRESS` defaults to the store contact address. Leave `MAIL_LOGO_URL` blank to use the text wordmark, or set it to the logo's absolute public `https://` URL.
+
+If the store address differs from `SMTP_USER`, add and verify it under Gmail **Settings → Accounts and Import → Send mail as**; otherwise Gmail may rewrite the visible From address.
+
+To create a Gmail App Password:
+
+1. Sign in to the Google Account that will send the emails.
+2. Enable 2-Step Verification under **Security** if it is not already enabled.
+3. Open **App passwords** in the Google Account Security settings. If the option is unavailable, the account may not be eligible or may be managed by an organization.
+4. Create an app password for Rice Mo'To, copy the generated password, and put it in `SMTP_PASS` without sharing or committing it.
+
+Generate a separate verification-code HMAC key and store it in `.env` as `VERIFICATION_CODE_HMAC_KEY`:
+
+```powershell
+C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
+
+Keep the same HMAC key across deployments that share the same database; changing it invalidates outstanding verification codes.
+
+## Create your first administrator
+
+Do not use shared/demo credentials. Create your own administrator account with a strong password and your email address.
+
+### Shared hosting without shell access
+
+1. Generate at least 32 random characters and set them as `ADMIN_BOOTSTRAP_TOKEN` in the ignored `.env` file.
+2. Visit `/setup-admin.php` over HTTPS, enter the same secret, and submit the administrator details.
+3. The page becomes unavailable as soon as an active administrator exists. Remove `ADMIN_BOOTSTRAP_TOKEN` from `.env` immediately after signing in.
+
+The bootstrap route returns 404 when the secret is missing or shorter than 32 characters, and it returns 404 after the first active admin exists. Setup requests use a CSRF token, limit incorrect-secret attempts for the browser session, and use a database lock to prevent concurrent creation.
+
+### Command line
+
+```powershell
+C:\xampp\php\php.exe database\create_admin.php --name="Your Name" --email="you@gmail.com" --phone="09170000000" --password="UseAStrong!Passw0rd"
+```
+
+You can also run the script without arguments to be prompted interactively, or provide the password via the `RICE_MOTO_ADMIN_PASSWORD` environment variable. The script requires a valid email address (any provider) and a strong password (at least 12 characters with uppercase, lowercase, number, and symbol). If the email already exists, the account is updated to an active admin with the provided credentials.
+
+Accounts can use any email address. Customer self-registration is available at `/register.php`; customers can also use **Continue with Google** when it is set up.
+
+The fake sandbox payment is available only when both `APP_ENV=development` and `PAYMENT_SANDBOX_ENABLED=true` are set. Keep the flag unset or false outside local development; the server rejects sandbox payment requests when disabled. It does not process a real payment. The public OSRM demo service is not intended for high-volume production traffic; deploy a contracted or self-hosted router before launch.
+
+Delivery fees and rider routing use the server-validated map pin. The typed address must geocode within 1 km of that pin or the order is rejected.
+
+Login throttling blocks an email/IP pair after 5 failed attempts or an IP after 20 failed attempts within 15 minutes. Attempt identifiers are stored as hashes; old records are pruned during failed logins.
+
+Signed-in sessions expire after 30 minutes without a request. Password changes and resets invalidate all other sessions for that account.
+The public `.user.ini` sets `session.gc_maxlifetime=1800` so shared-host session cleanup does not remove idle sessions early. Confirm the host loads `.user.ini`; if it does not, configure the same PHP setting through the host control panel.
+
+Verification codes use a keyed hash and expire after 15 minutes. Five incorrect submissions invalidate the code; sending is limited to one code every 60 seconds and five codes per email per Manila day, including the initial registration message.
+
+Forgot-password requests send a separate hashed six-digit reset code when an active account matches the address, while displaying the same response for unknown addresses. Reset codes expire after 15 minutes, allow five attempts, and use the same resend limits. Signed-in users can view `/profile.php` to change their password after confirming the current password.
+
+## Included workflows
+
+- Customer menu, custom add-ons, cart, checkout, map pin, road-route fee estimate, order tracking, printable receipt, and chatbot.
+- Staff kitchen board with polling/status progression, rider assignment, and cash POS.
+- Rider delivery list, route display, photo proof upload, and COD collection/remittance record.
+- Admin KPIs, revenue chart, ingredient forecast, stock movement logging, menu/add-on editing, store settings, account roles, and audit-log viewing.
+
+Order totals, promo rules, delivery distance, role permissions, and inventory availability are recalculated or validated server-side. PHP calculates money in integer centavos and stores/transmits exact decimal amounts for the existing DECIMAL columns and clients. Recipe stock is reserved atomically when an order is placed, restored if it is cancelled, and legacy orders are deducted when confirmed. Delivery proof photos are kept under private `src\storage\delivery-proofs`, not in the public asset tree.
+
+Promos have a configurable total-use cap and per-customer cap. A use is counted when an order is placed and freed if that order is later cancelled.
