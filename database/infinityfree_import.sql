@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-12 23:20).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-12 23:36).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
