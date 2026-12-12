@@ -1082,6 +1082,12 @@
   text-underline-offset: 3px;
 }
 
+.rider-history-proof.is-deleted {
+  color: #5f6368;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .rider-history-more {
   width: 100%;
   margin-top: 0.9rem;

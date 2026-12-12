@@ -3,6 +3,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $user = require_role(['admin']);
 $pdo = db();
+// Delivery photos are kept for 90 days (Privacy Notice); the owner opens this page daily, so expired ones go here.
+DeliveryProofRetention::purgeExpiredThrottled($pdo);
 $summary = (new DashboardService($pdo))->summary();
 $today = $summary['revenueToday'];
 $active = $summary['activeOrders'];

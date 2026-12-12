@@ -17,7 +17,7 @@ require __DIR__ . '/../src/includes/head.php';
       <p class="legal-eyebrow">Ordering with Rice Mo’To</p>
       <h1>Terms</h1>
       <p class="legal-version">Version <?= h(TERMS_VERSION) ?> · Updated December 13, 2026</p>
-      <p class="legal-draft-notice"><strong>Draft for review:</strong> These terms describe how ordering on this website works today. The business’s registered name and the final wording still need to be confirmed by the business and reviewed by Philippine counsel.</p>
+      <p class="legal-draft-notice"><strong>Draft for review:</strong> These terms describe how ordering on this website works today. They still need to be reviewed by Philippine counsel before they are final.</p>
     </header>
 
     <section>
@@ -27,7 +27,7 @@ require __DIR__ . '/../src/includes/head.php';
 
     <section>
       <h2>Your account</h2>
-      <p>You need an account with a confirmed email address to order online. Give your real name and a mobile number where the store and rider can reach you, keep your password private, and tell us straight away if you think someone else is using your account. You are responsible for orders placed from your account. We may suspend an account that is used to place fake orders, misuse promo codes or harm the service or our team.</p>
+      <p>You need an account with a confirmed email address to order online. Give your real name and a mobile number where the store and rider can reach you, keep your password private, and tell us straight away if you think someone else is using your account. You are responsible for orders placed from your account.</p>
     </section>
 
     <section>
@@ -36,7 +36,6 @@ require __DIR__ . '/../src/includes/head.php';
         <li>Orders can only be placed while the store is open for orders. Our hours are shown on the site.</li>
         <li>Prices, availability and options are checked again when you place your order. The total shown when your order is placed (food, options, delivery fee and any promo discount) is the amount you pay.</li>
         <li>A new order is <strong>pending</strong> until the store confirms it. We may decline or cancel an order, for example if an item runs out, the address can’t be reached or the store has to close. If that happens after you paid online, you get a full refund (see <em>Refunds</em>).</li>
-        <li>Menu photos show how a dish is usually served. Portions and garnishes may vary slightly.</li>
         <li>If you have a food allergy, contact the store before ordering. We can’t guarantee that any dish is free of a particular allergen.</li>
       </ul>
     </section>
@@ -71,7 +70,7 @@ require __DIR__ . '/../src/includes/head.php';
       <ul>
         <li>When an order you paid online is cancelled, by you or by the store, the full amount is refunded to the account or card you paid with. Refunds usually appear within 5 to 10 business days, depending on your payment provider.</li>
         <li>Cash orders that are cancelled before you pay cost you nothing.</li>
-        <li>If something is wrong with your order (a missing or wrong item, or a problem with the food), contact the store as soon as possible, ideally the same day, with your order number and, if you can, a photo. We will look into it and make it right, for example with a replacement or a refund, in line with your rights under the law.</li>
+        <li>If something is wrong with your order (a missing or wrong item, or a problem with the food), contact the store as soon as possible with your order number and, if you can, a photo.</li>
       </ul>
     </section>
 

@@ -17,12 +17,12 @@ require __DIR__ . '/../src/includes/head.php';
       <p class="legal-eyebrow">Your information matters</p>
       <h1>Privacy Notice</h1>
       <p class="legal-version">Version <?= h(PRIVACY_NOTICE_VERSION) ?> · Updated December 13, 2026</p>
-      <p class="legal-draft-notice"><strong>Draft for review:</strong> This notice describes how this website works today. The business’s registered name, its retention periods and the final wording still need to be confirmed by the business and reviewed by Philippine privacy counsel.</p>
+      <p class="legal-draft-notice"><strong>Draft for review:</strong> This notice describes how this website works today. It still needs to be reviewed by Philippine privacy counsel before it is final.</p>
     </header>
 
     <section>
       <h2>Who we are</h2>
-      <p>Rice Mo’To is a restaurant that takes orders for delivery, pickup and dine-in through this website. Rice Mo’To decides how the information described here is used and is responsible for it under the Data Privacy Act of 2012 (Republic Act No. 10173). The registered business or owner name is still to be confirmed. For any privacy question or request, use the contact details at the end of this notice.</p>
+      <p>Rice Mo’To is a restaurant that takes orders for delivery, pickup and dine-in through this website. Rice Mo’To decides how the information described here is used and is responsible for it under the Data Privacy Act of 2012 (Republic Act No. 10173). Rice Mo’To is the registered business name. For any privacy question or request, use the contact details at the end of this notice.</p>
     </section>
 
     <section>
@@ -32,7 +32,7 @@ require __DIR__ . '/../src/includes/head.php';
         <li><strong>Continue with Google:</strong> if you sign in with Google, Google shares your name, email address and an account ID with us. We don’t receive your Google password, contacts or anything else in your Google account. A Google account doesn’t need a password here.</li>
         <li><strong>Your orders:</strong> the items and options you choose, order type (delivery, pickup or dine-in), the name and phone number for the order, notes, any promo code, prices, delivery fee and total, payment method and payment status, and each change of status with its time.</li>
         <li><strong>Delivery details:</strong> your delivery address, the map pin you place or confirm, the distance and route used to work out your delivery fee and arrival time, and the rider assigned to your order.</li>
-        <li><strong>Proof of delivery:</strong> when a rider hands over a delivery, they take a photo as proof that it was delivered. The photo may show the order, the place it was left or the person who received it. For cash orders we also record that the rider handed the cash over to the store.</li>
+        <li><strong>Proof of delivery:</strong> when a rider hands over a delivery, they take a photo as proof that it was delivered. The photo may show the order, the place it was left or the person who received it. The photo is deleted automatically 90 days after the delivery. For cash orders we also record that the rider handed the cash over to the store.</li>
         <li><strong>Online payments:</strong> if you pay online, PayMongo handles the payment (see <em>Who we share information with</em>). We never see or store your card number, GCash or Maya login, or PIN. We receive the payment status, amount and PayMongo’s reference for the payment, and for refunds the same details of the refund.</li>
         <li><strong>Ratings:</strong> the stars and any comment you give a completed order. Ratings are seen by the store’s team and are not shown publicly.</li>
         <li><strong>Your settings and agreements:</strong> whether you want order update emails, and a record each time you accept this notice and the Terms (the versions, the time, and whether it was at sign-up or checkout).</li>
@@ -83,7 +83,8 @@ require __DIR__ . '/../src/includes/head.php';
       <h2>How long we keep it</h2>
       <ul>
         <li>Your account, until you ask us to close it.</li>
-        <li>Orders, payments, refunds and delivery photos, for as long as we need them to resolve questions about an order and as long as tax and accounting rules require.</li>
+        <li>Orders, payments and refunds, including the record of who delivered an order and when the cash was handed over: 5 years from the order, the period Philippine tax rules require us to keep sales records. This applies even if you close your account.</li>
+        <li>Delivery proof photos: 90 days from the delivery, long enough to look into a question about it. They are then deleted automatically.</li>
         <li>Email verification and password reset codes expire after 15 minutes. Failed sign-in records are deleted after one day, and request counts after a short time.</li>
       </ul>
       <p>When information is no longer needed, we delete it or remove what identifies you.</p>

@@ -33,7 +33,7 @@ const historyCard = (order) => {
     <p class="rider-history-facts">${facts}</p>
     <div class="rider-history-card-meta">
       <span class="rider-history-payment ${paymentClass}">${escapeHtml(paymentLabel)}</span>
-      <a class="rider-history-proof" href="/api/deliveries/proof.php?order_id=${Number(order.id)}" target="_blank" rel="noopener">View proof photo</a>
+      ${Number(order.has_photo) ? `<a class="rider-history-proof" href="/api/deliveries/proof.php?order_id=${Number(order.id)}" target="_blank" rel="noopener">View proof photo</a>` : '<span class="rider-history-proof is-deleted">Photo deleted after 90 days</span>'}
     </div>
   </article>`;
 };
