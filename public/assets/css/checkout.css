@@ -166,6 +166,9 @@
 
 .checkout-page .form-field {
   min-width: 0;
+  /* Side by side, a field is stretched to the height of its neighbour (e.g. Phone with its help
+     text): keep label and input at the top instead of spreading the extra height between them. */
+  align-content: start;
   gap: 0.4rem;
   margin-bottom: 0.85rem;
 }
