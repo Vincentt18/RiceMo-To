@@ -37,9 +37,8 @@ $pageTitle = $pageTitle ?? 'Rice Mo’To — Rice meals made for the ride';
   <?php if (!empty($loginPageStyles)): ?>
     <link rel="stylesheet" href="<?= h(asset_url('/assets/css/login-page.css')) ?>">
   <?php endif; ?>
-  <?php if (!empty($legalPageStyles)): ?>
-    <link rel="stylesheet" href="<?= h(asset_url('/assets/css/legal-pages.css')) ?>">
-  <?php endif; ?>
+  <?php /* On every page: the Privacy Notice and Terms open in a dialog from any page (legal-dialog.js). */ ?>
+  <link rel="stylesheet" href="<?= h(asset_url('/assets/css/legal-pages.css')) ?>">
   <?php if (!empty($checkoutPage)): ?>
     <link rel="stylesheet" href="<?= h(asset_url('/assets/css/checkout.css')) ?>">
   <?php endif; ?>

@@ -91,3 +91,26 @@ for (const { role, paths } of pages) {
     expect(problems).toEqual([]);
   });
 }
+
+test('the Privacy Notice and Terms open over the sign-up form and keep what was typed', async ({ page }) => {
+  const problems = watchForPageErrors(page);
+  await page.goto(url('/register.php'));
+  await page.locator('#name').fill('Dialog Tester');
+  const dialog = page.locator('dialog.legal-dialog');
+
+  await page.locator('#registration-policy-copy a[href="/privacy.php"]').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { level: 1 })).toHaveText('Privacy Notice');
+  await expect(page).toHaveURL(/register\.php/);
+  await expect(page.locator('#registration-policy-acceptance')).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.locator('#registration-policy-copy a[href="/terms.php"]').click();
+  await expect(dialog.getByRole('heading', { level: 1 })).toHaveText(/Terms/);
+  await dialog.locator('.legal-dialog-done').click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.locator('#name')).toHaveValue('Dialog Tester');
+  expect(problems).toEqual([]);
+});

@@ -1,5 +1,14 @@
 # Rice Mo’To UI changelog
 
+## Privacy Notice and Terms open in a pop-up (2026-12-12)
+
+**For customers.** Clicking *Privacy Notice* or *Terms* anywhere (footer, sign-in, Create account, Continue with Google, checkout) now opens it in a pop-up over the page instead of leaving it. What you typed in a form stays there. Close it with **Close**, the **×**, the Esc key or a click outside it. *Open as a full page* opens the usual page in a new tab.
+- `assets/js/legal-dialog.js`, loaded by the footer on every page, takes the text from `/privacy.php` or `/terms.php`, so there is still one copy of each policy. If it can't load the text, the link opens the page as before. Ctrl/⌘-click and middle-click still open a new tab.
+- `legal-pages.css` now loads on every page (it holds the pop-up's styles), so `$legalPageStyles` is gone.
+- New browser test: both policies open over the Create account form, close again, and leave the typed name and the unticked checkbox alone.
+
+**Checkout:** the Name and Phone boxes now line up. Name used to sit lower and look taller, because it was stretched to the height of Phone with its help text (`align-content: start` on `.checkout-page .form-field`).
+
 ## Lighter site for free hosting (2026-12-12)
 
 **For customers.** The homepage and sign-in page load faster, especially on mobile data. Photos look the same.

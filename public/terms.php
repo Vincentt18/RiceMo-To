@@ -2,7 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../src/includes/bootstrap.php';
 
-$legalPageStyles = true;
 $pageTitle = 'Terms — Rice Mo’To';
 $contact = db()->query('SELECT contact_email,contact_phone FROM store_settings WHERE id=1')->fetch() ?: [];
 $contactEmail = trim((string)($contact['contact_email'] ?? ''));
