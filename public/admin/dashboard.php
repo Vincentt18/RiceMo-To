@@ -215,7 +215,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
   </section>
   <?php endif; ?>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="<?= h(asset_url('/assets/vendor/chartjs/chart.umd.js')) ?>"></script>
 <script nonce="<?= h(csp_nonce()) ?>">window.RiceMotoRevenue=<?= json_encode($revenue, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;</script>
 <script nonce="<?= h(csp_nonce()) ?>">window.RiceMotoDashboard={csrf:<?= json_encode(csrf_token()) ?>};</script><script src="<?= h(asset_url('/assets/js/dashboard.js')) ?>"></script>
 <?php require __DIR__ . '/../../src/includes/admin-layout-end.php'; ?>

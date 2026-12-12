@@ -42,8 +42,8 @@ $footerPhoneHref = preg_replace('/[^0-9+]/', '', $footerPhone);
 </footer>
 <?php require __DIR__ . '/cart-drawer.php'; ?>
 <?php require __DIR__ . '/chatbot-widget.php'; ?>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="<?= h(asset_url('/assets/vendor/gsap/gsap.min.js')) ?>"></script>
+<script src="<?= h(asset_url('/assets/vendor/gsap/ScrollTrigger.min.js')) ?>"></script>
 <script src="<?= h(asset_url('/assets/js/animations.js')) ?>"></script>
 <script src="<?= h(asset_url('/assets/js/legal-dialog.js')) ?>" defer></script>
 <script src="/assets/js/app.js?v=<?= (int)@filemtime(__DIR__ . '/../../public/assets/js/app.js') ?>"></script>

@@ -36,9 +36,8 @@ $pageUrl = $siteRoot . ($pagePath === '/index.php' ? '/' : $pagePath);
     <noscript><style nonce="<?= h(csp_nonce()) ?>">.site-preloader{display:none!important}</style></noscript>
   <?php endif; ?>
   <title><?= h($pageTitle) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<?= h(asset_url('/assets/css/fonts.css')) ?>">
   <link rel="stylesheet" href="<?= h(asset_url('/assets/css/tailwind.css')) ?>">
   <link rel="stylesheet" href="<?= h(asset_url('/assets/css/app.css')) ?>">
   <link rel="stylesheet" href="<?= h(asset_url('/assets/css/nav-tabs.css')) ?>">

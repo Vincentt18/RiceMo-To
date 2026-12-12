@@ -48,13 +48,13 @@ function configure_security_headers(): void
         "object-src 'none'",
         "frame-ancestors 'self'",
         "form-action 'self'",
-        "script-src 'self' 'nonce-" . $nonce . "' https://cdn.jsdelivr.net",
+        "script-src 'self' 'nonce-" . $nonce . "'",
         "script-src-attr 'none'",
-        "style-src 'self' 'nonce-" . $nonce . "' https://fonts.googleapis.com",
+        "style-src 'self' 'nonce-" . $nonce . "'",
         "style-src-attr 'unsafe-inline'",
-        "font-src 'self' data: https://fonts.gstatic.com",
+        "font-src 'self' data:",
         "img-src 'self' data: blob: https:",
-        "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://nominatim.openstreetmap.org",
+        "connect-src 'self' https://nominatim.openstreetmap.org",
         "worker-src 'self' blob:",
     ]);
     header('Content-Security-Policy: ' . $policy);
