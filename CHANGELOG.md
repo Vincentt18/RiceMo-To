@@ -1,5 +1,9 @@
 # Rice Mo’To UI changelog
 
+## Privacy Notice and Terms approved (2026-12-13)
+
+**For customers.** Philippine counsel has reviewed both pages, so the *Draft for review* notice is gone. The text and versions (`2026-12-13`) are unchanged. The README now says to update and re-review them, and raise their versions, whenever the site changes what it collects, who it shares with or how ordering works.
+
 ## Delivery photos kept for 90 days; legal pages finalized for review (2026-12-13)
 
 **For owners and riders.**

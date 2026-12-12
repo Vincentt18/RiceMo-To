@@ -7,7 +7,7 @@ Rice Mo’To is a PHP 8 / MySQL 8+ ordering, kitchen, delivery, and inventory ap
 1. Install Node dependencies and generate the production Tailwind stylesheet with `npm install` and `npm run build:css`.
 2. Start Apache and MySQL.
 3. For a fresh database, import `database\schema.sql`, then `database\seed.sql` using phpMyAdmin or the MySQL CLI. `seed.sql` seeds menu/catalog data only and does **not** create user accounts. Then record the included migrations with `php scripts\migrate.php --baseline` (see *Database migrations*). For an existing database, run `php scripts\migrate.php`.
-   The Privacy Notice and Terms are draft copy for legal review; confirm the business's legal name and have Philippine counsel review them before production.
+   The Privacy Notice and Terms (`public/privacy.php`, `public/terms.php`) have been reviewed by Philippine counsel. When the site changes what it collects, who it shares with or how ordering works, update them, raise `PRIVACY_NOTICE_VERSION` / `TERMS_VERSION` in `src/includes/legal_policies.php`, and have the change reviewed.
 4. Configure `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASS` in the PHP process environment or ignored `.env` file. The application rejects the MySQL `root` account; use a dedicated account with access only to `rice_moto`.
 5. Configure an Apache virtual host with `DocumentRoot "C:/xampp/htdocs/Rice_Moto/public"` and grant access to that directory. Do not expose the repository root as the web root.
 6. Ensure PHP has `pdo_mysql` and `fileinfo` enabled and permits outbound HTTPS requests. Delivery routing uses the public OSRM demo service; map tiles are from OpenStreetMap.

@@ -17,7 +17,6 @@ require __DIR__ . '/../src/includes/head.php';
       <p class="legal-eyebrow">Ordering with Rice Mo’To</p>
       <h1>Terms</h1>
       <p class="legal-version">Version <?= h(TERMS_VERSION) ?> · Updated December 13, 2026</p>
-      <p class="legal-draft-notice"><strong>Draft for review:</strong> These terms describe how ordering on this website works today. They still need to be reviewed by Philippine counsel before they are final.</p>
     </header>
 
     <section>

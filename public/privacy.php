@@ -17,7 +17,6 @@ require __DIR__ . '/../src/includes/head.php';
       <p class="legal-eyebrow">Your information matters</p>
       <h1>Privacy Notice</h1>
       <p class="legal-version">Version <?= h(PRIVACY_NOTICE_VERSION) ?> · Updated December 13, 2026</p>
-      <p class="legal-draft-notice"><strong>Draft for review:</strong> This notice describes how this website works today. It still needs to be reviewed by Philippine privacy counsel before it is final.</p>
     </header>
 
     <section>
