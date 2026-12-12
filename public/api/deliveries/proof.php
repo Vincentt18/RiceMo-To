@@ -9,6 +9,12 @@ $stmt->execute([$orderId]);
 $proof=$stmt->fetch();
 // Riders may only open the proof photos of their own deliveries.
 if($proof&&$viewer['role']==='rider'&&(int)$proof['rider_id']!==(int)$viewer['id']) $proof=false;
+// Photos are deleted after DeliveryProofRetention::KEEP_DAYS days; the delivery record stays.
+if($proof&&$proof['image_path']===''){
+    http_response_code(410);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('This delivery photo was deleted after '.DeliveryProofRetention::KEEP_DAYS.' days, as the Privacy Notice says.');
+}
 if(!$proof||!preg_match('/^delivery-proofs\/[a-f0-9]{48}\.(?:jpg|png|webp)$/',$proof['image_path'])){
     http_response_code(404);exit('Proof not found');
 }

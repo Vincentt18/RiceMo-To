@@ -30,7 +30,7 @@ $dispatchedAt = "(SELECT MAX(h.created_at) FROM order_status_history h WHERE h.o
 try {
     $pdo = db();
     $deliveriesStmt = $pdo->prepare(
-        "SELECT o.id,o.order_number,o.customer_name,o.delivery_address,o.total,o.payment_method,o.completed_at,p.cod_remitted_at,
+        "SELECT o.id,o.order_number,o.customer_name,o.delivery_address,o.total,o.payment_method,o.completed_at,p.cod_remitted_at,(p.image_path<>'') AS has_photo,
                 $dispatchedAt AS dispatched_at,
                 (SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi WHERE oi.order_id=o.id) AS item_count
          FROM orders o
@@ -49,6 +49,7 @@ try {
             if ($seconds >= 0) $minutes = (int)round($seconds / 60);
         }
         $row['item_count'] = (int)$row['item_count'];
+        $row['has_photo'] = (bool)$row['has_photo']; // false once deleted after DeliveryProofRetention::KEEP_DAYS days
         $row['delivery_minutes'] = $minutes;
         return $row;
     }, array_slice($rows, 0, $pageSize));

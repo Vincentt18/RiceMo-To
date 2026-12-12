@@ -1,5 +1,18 @@
 # Rice Mo’To UI changelog
 
+## Delivery photos kept for 90 days; legal pages finalized for review (2026-12-13)
+
+**For owners and riders.**
+- **Delivery proof photos are deleted automatically 90 days after the delivery**, as the Privacy Notice now says (`DeliveryProofRetention`). Only the photo goes: the delivery record, the rider and the cash handover stay, so reports and the dashboard are unchanged. It runs when an admin opens the dashboard (at most once a minute) and from the scheduled clean-up (`scripts/expire-unpaid-orders.php`, `api/cron/expire-unpaid.php`).
+- Once a photo is deleted, Admin → delivery proof says so instead of showing a broken image, the photo address answers “deleted after 90 days” (HTTP 410), and the rider’s history shows *Photo deleted after 90 days* instead of the link.
+
+**Privacy Notice and Terms** (decided by the owner):
+- Rice Mo’To is the registered business name; the “still to be confirmed” notes are gone.
+- Orders, payments and refunds are kept 5 years (the tax record period); delivery photos 90 days.
+- The Terms keep the allergy notice and drop “portions may vary”, the promise to make a wrong order right, and account suspension. Telling the store about a problem with an order stays, without a promised outcome.
+- Both still say *Draft for review* until Philippine counsel has reviewed them.
+- The homepage reviews stay: they are real customer reviews.
+
 ## Fonts and scripts served from the site, and a sitemap (2026-12-13)
 
 **For customers.** Pages no longer load anything from Google Fonts or jsDelivr, so they don’t wait on those services and customers’ browsers don’t contact them.
