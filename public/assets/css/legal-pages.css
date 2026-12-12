@@ -76,15 +76,6 @@
   font-size: 0.9375rem;
 }
 
-.legal-draft-notice {
-  margin-top: 1.25rem !important;
-  padding: 1rem;
-  border: 1px solid #f59e0b;
-  border-radius: 0.75rem;
-  background: #fffbeb;
-  color: #713f12 !important;
-}
-
 .legal-document a {
   color: #92400e;
   font-weight: 700;
