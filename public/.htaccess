@@ -1,5 +1,7 @@
 Options -Indexes
 DirectoryIndex index.php
+# Addresses that don't exist get the site's own "Page not found" page (public/404.php).
+ErrorDocument 404 /404.php
 
 <FilesMatch "\.(?:env|ini|log|sql|bak|lock)$">
   Require all denied

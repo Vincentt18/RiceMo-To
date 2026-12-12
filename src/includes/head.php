@@ -1,5 +1,10 @@
 <?php
 $pageTitle = $pageTitle ?? 'Rice Mo’To — Rice meals made for the ride';
+// Shown by search engines and in link previews (Facebook, Messenger, Viber…). A page can set its own.
+$pageDescription = $pageDescription ?? 'Hot, fresh rice meals from Rice Mo’To. Order online for delivery, pickup or dine-in, and track your order live.';
+$siteRoot = site_root_url();
+$pagePath = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+$pageUrl = $siteRoot . ($pagePath === '/index.php' ? '/' : $pagePath);
 ?>
 <!doctype html>
 <html lang="en">
@@ -7,6 +12,19 @@ $pageTitle = $pageTitle ?? 'Rice Mo’To — Rice meals made for the ride';
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18181b">
+  <meta name="description" content="<?= h($pageDescription) ?>">
+  <link rel="canonical" href="<?= h($pageUrl) ?>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rice Mo’To">
+  <meta property="og:title" content="<?= h($pageTitle) ?>">
+  <meta property="og:description" content="<?= h($pageDescription) ?>">
+  <meta property="og:url" content="<?= h($pageUrl) ?>">
+  <meta property="og:image" content="<?= h($siteRoot) ?>/assets/images/share-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Inside Rice Mo’To: wooden tables and the glowing bicycle on the wall.">
+  <meta property="og:locale" content="en_PH">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="/assets/images/rice-moto-seal.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
