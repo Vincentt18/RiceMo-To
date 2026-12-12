@@ -1,5 +1,12 @@
 # Rice Mo’To UI changelog
 
+## Privacy Notice and Terms rewritten to match the site (2026-12-13)
+
+**For customers.** Both pages now describe what the site actually does. They are still marked *Draft for review* until the business confirms its registered name and a lawyer reviews them.
+- **Privacy Notice:** adds PayMongo, Google sign-in, Google Fonts, jsDelivr, OpenRouteService and MapTiler, the email provider and hosting, delivery proof photos, ratings, order emails (and how to turn them off), what is kept on your device, what our team and riders see, the legal reasons for each use, the rights under the Data Privacy Act with a link to the National Privacy Commission, and how long things are kept. It removes the old line saying there is no live payment processor.
+- **Terms:** adds paying online through PayMongo, automatic cancellation of orders unpaid after 30 minutes, automatic full refunds when a paid order is cancelled (usually 5–10 business days), how delivery fees and the 1 km pin rule work, store hours, promo code limits, ratings, problems with an order, allergies, and Philippine law. It removes the old lines saying online payment is only a demo and there are no refunds.
+- Both versions are now `2026-12-13` (`legal_policies.php`), so new sign-ups and orders record that they accepted the new text.
+
 ## Link previews, a lighter logo, a “Page not found” page and robots.txt (2026-12-13)
 
 **For customers.**
