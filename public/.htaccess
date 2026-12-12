@@ -3,6 +3,13 @@ DirectoryIndex index.php
 # Addresses that don't exist get the site's own "Page not found" page (public/404.php).
 ErrorDocument 404 /404.php
 
+# The sitemap for search engines is built by sitemap.php (when this folder is the web root;
+# on InfinityFree the project's top-level .htaccess does the same).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+</IfModule>
+
 <FilesMatch "\.(?:env|ini|log|sql|bak|lock)$">
   Require all denied
 </FilesMatch>

@@ -19,6 +19,9 @@ ErrorDocument 404 /404.php
   RewriteRule ^(?:\.env.*|\.git.*|\.vscode|\.user\.ini|src|database|var|vendor|scripts|tests|node_modules|deploy|dist)(?:/|$) - [F,L]
   RewriteRule ^(?:composer\.(?:json|lock)|package(?:-lock)?\.json|tailwind\.config\.js|README\.md|CHANGELOG\.md|playwright\.config\.js|phpunit\.xml\.dist|phpstan(?:-baseline)?\.neon(?:\.dist)?)$ - [F,L]
 
+  # The sitemap for search engines is built by public/sitemap.php.
+  RewriteRule ^sitemap\.xml$ public/sitemap.php [L]
+
   # Route everything else into public/ (once; no loops).
   RewriteCond %{REQUEST_URI} !^/public/
   RewriteRule ^(.*)$ public/$1 [L]

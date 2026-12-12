@@ -2,7 +2,8 @@
 .env.*
 !.env.example
 node_modules/
-vendor/
+# Composer packages only (public/assets/vendor holds browser libraries that are part of the site).
+/vendor/
 *.log
 # Runtime state and lock files; keep only the folder.
 var/log/*

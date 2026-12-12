@@ -10,9 +10,8 @@ $pageTitle = $pageTitle ?? 'Owner workspace — Rice Mo’To';
   <link rel="icon" type="image/png" href="/assets/images/rice-moto-seal.png">
   <script src="/assets/js/pwa.js?v=<?= (int)@filemtime(__DIR__ . '/../../public/assets/js/pwa.js') ?>" defer></script>
   <title><?= h($pageTitle) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<?= h(asset_url('/assets/css/fonts.css')) ?>">
   <link rel="stylesheet" href="<?= h(asset_url('/assets/css/tailwind.css')) ?>">
   <link rel="stylesheet" href="<?= h(asset_url('/assets/css/app.css')) ?>">
   <link rel="stylesheet" href="/assets/css/admin.css?v=<?= (int)@filemtime(__DIR__ . '/../../public/assets/css/admin.css') ?>">

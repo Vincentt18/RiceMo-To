@@ -1,5 +1,16 @@
 # Rice Mo’To UI changelog
 
+## Fonts and scripts served from the site, and a sitemap (2026-12-13)
+
+**For customers.** Pages no longer load anything from Google Fonts or jsDelivr, so they don’t wait on those services and customers’ browsers don’t contact them.
+- **Fonts:** Inter, Plus Jakarta Sans and Bricolage Grotesque are in `public/assets/fonts/` (variable fonts from Fontsource, Latin and Latin Extended, SIL Open Font License files included) and declared in `assets/css/fonts.css`. All page headers (`head.php`, `admin-head.php`, `rider-layout-start.php`) load it and preload the main Inter file.
+- **Scripts:** GSAP 3.12.5 (with ScrollTrigger) is in `public/assets/vendor/gsap/` and Chart.js 4.4.1 (admin dashboard) in `public/assets/vendor/chartjs/`, the same versions as before.
+- **Stricter Content-Security-Policy:** pages may now load scripts, styles and fonts only from the site itself. `cdn.jsdelivr.net`, `fonts.googleapis.com` and `fonts.gstatic.com` are no longer allowed.
+- **Privacy Notice:** no longer lists Google Fonts or jsDelivr.
+- **Sitemap:** `/sitemap.xml` (built by `public/sitemap.php` from `APP_URL`) lists the home page, Privacy Notice and Terms for search engines. Both `.htaccess` files route it.
+- **Fix: browser libraries are now in git.** `.gitignore` ignored every folder named `vendor`, so `public/assets/vendor/leaflet` (the map library) was never committed and a fresh clone had no maps. It now ignores only Composer’s top-level `/vendor/`, and Leaflet, GSAP and Chart.js are committed.
+- New browser test: no requests to Google Fonts or jsDelivr, all three fonts load, GSAP and Chart.js work, and the sitemap lists only public pages with full addresses.
+
 ## Privacy Notice and Terms rewritten to match the site (2026-12-13)
 
 **For customers.** Both pages now describe what the site actually does. They are still marked *Draft for review* until the business confirms its registered name and a lawyer reviews them.

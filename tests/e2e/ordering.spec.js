@@ -142,3 +142,36 @@ test('link previews, the 404 page and robots.txt', async ({ page, request }) => 
 
   expect(problems).toEqual([]);
 });
+
+test('fonts and scripts come from the site itself, and the sitemap lists public pages', async ({ page, request }) => {
+  const problems = watchForPageErrors(page);
+  const outside = [];
+  page.on('request', (req) => {
+    if (/fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net/.test(req.url())) outside.push(req.url());
+  });
+
+  await page.goto(url('/index.php'));
+  await page.waitForLoadState('networkidle');
+  expect(await page.evaluate(() => typeof window.gsap === 'object' && typeof window.ScrollTrigger === 'function')).toBe(true);
+  // Each family loads from /assets/fonts/ (a request to Google would be caught below).
+  await page.evaluate(() => Promise.all(['Inter', 'Plus Jakarta Sans', 'Bricolage Grotesque'].map((f) => document.fonts.load(`700 16px "${f}"`))));
+  const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')));
+  expect(new Set(loaded)).toEqual(new Set(['Inter', 'Plus Jakarta Sans', 'Bricolage Grotesque']));
+
+  await signIn(page, 'admin');
+  await page.goto(url('/admin/dashboard.php'));
+  await page.waitForLoadState('networkidle');
+  expect(await page.evaluate(() => typeof window.Chart === 'function')).toBe(true);
+
+  // /sitemap.xml is rewritten to sitemap.php by .htaccess; the test server has no .htaccess.
+  const sitemap = await request.get(url('/sitemap.php'));
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()['content-type']).toContain('application/xml');
+  const xml = await sitemap.text();
+  expect(xml).toMatch(/<loc>https?:\/\/[^<]+\/<\/loc>/);
+  expect(xml).toContain('/privacy.php</loc>');
+  expect(xml).not.toContain('/admin/');
+
+  expect(outside).toEqual([]);
+  expect(problems).toEqual([]);
+});

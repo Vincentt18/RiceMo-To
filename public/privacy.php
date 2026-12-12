@@ -70,14 +70,13 @@ require __DIR__ . '/../src/includes/head.php';
       <ul>
         <li><strong>Our team:</strong> kitchen staff see your order; the rider delivering it sees your name, phone number, address, map pin and notes so they can reach you; the owner and administrators see orders, ratings and delivery photos, and a rider can also see the photos they took.</li>
         <li><strong>PayMongo</strong> (online payments, if you choose to pay online): your name, email address, mobile number, the order number and the amount. PayMongo processes the payment, sends you a receipt and handles refunds under its own privacy policy.</li>
-        <li><strong>Google</strong>: if you use <em>Continue with Google</em>; and because the site’s fonts are loaded from Google Fonts, your browser contacts Google when it opens a page.</li>
+        <li><strong>Google</strong>, if you use <em>Continue with Google</em>.</li>
         <li><strong>Our email provider</strong>, which sends verification codes, password resets and order emails to your address.</li>
         <li><strong>Our hosting provider</strong>, which stores the website and its database.</li>
         <li><strong>Map and address services:</strong> OpenStreetMap’s Nominatim service turns addresses and map pins into each other. Your browser sends it your map pin (to fill in the address) or the area you type (to check whether we deliver there), and our server sends it your delivery address (to check that it matches your pin). To work out the delivery route and fee, our server sends the store’s and your pin’s map coordinates to OpenRouteService or OSRM. None of these receive your name, phone or email. Map images are loaded by your browser from OpenStreetMap or MapTiler.</li>
-        <li><strong>jsDelivr</strong>, from which your browser loads the code for some page animations.</li>
         <li><strong>Authorities</strong>, when the law requires it.</li>
       </ul>
-      <p>Each of these services also receives your device’s IP address when your browser or our server contacts it. Some of them store or process information outside the Philippines; we use them only for the purposes above.</p>
+      <p>The site’s fonts and page code are served from our own website, not from outside services. Each service above also receives your device’s IP address when your browser or our server contacts it. Some of them store or process information outside the Philippines; we use them only for the purposes above.</p>
     </section>
 
     <section>
