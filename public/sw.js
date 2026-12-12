@@ -7,7 +7,7 @@
  *
  * Change VERSION when this file changes so phones drop the old cache.
  */
-const VERSION = 'rm-2026-12-12-1';
+const VERSION = 'rm-2026-12-13-1';
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [

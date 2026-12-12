@@ -1,0 +1,15 @@
+# Search engines may list the public pages (home, menu, sign-in, privacy, terms) and menu photos.
+# Accounts, ordering, staff and API addresses are private or need a sign-in.
+User-agent: *
+Disallow: /admin/
+Disallow: /staff/
+Disallow: /rider/
+Disallow: /customer/
+Disallow: /api/
+Disallow: /auth/
+Disallow: /profile.php
+Disallow: /setup-admin.php
+Disallow: /reset-password.php
+Disallow: /verify-email.php
+Disallow: /resend-verification.php
+Disallow: /health.php

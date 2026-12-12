@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/includes/bootstrap.php';
 
 $pageTitle = 'Privacy Notice — Rice Mo’To';
+$pageDescription = 'How Rice Mo’To collects, uses and protects your information when you order online.';
 $contact = db()->query('SELECT contact_email,contact_phone FROM store_settings WHERE id=1')->fetch() ?: [];
 $contactEmail = trim((string)($contact['contact_email'] ?? ''));
 $contactPhone = trim((string)($contact['contact_phone'] ?? ''));

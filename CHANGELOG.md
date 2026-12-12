@@ -1,5 +1,14 @@
 # Rice Mo’To UI changelog
 
+## Link previews, a lighter logo, a “Page not found” page and robots.txt (2026-12-13)
+
+**For customers.**
+- **Link previews.** Sharing the site in Messenger, Facebook or Viber now shows a photo of the dining room, the page title and a short description. Search engines get the same description. The tags are in `head.php`; a page can set its own `$pageDescription` (Privacy Notice and Terms do). The preview image is `assets/images/share-preview.jpg` (1200 × 630). It needs `APP_URL` set to the live address, which the installer already does.
+- **Lighter logo.** `rice-moto-seal.png` is now 320 × 320 (61 KB instead of 297 KB) and is still sharp where it is shown largest (160 px on sign-in). Every page loads it, so each first visit is about 235 KB lighter. The service worker version is now `rm-2026-12-13-1`.
+- **“Page not found” page.** Mistyped or old addresses show `public/404.php` (with buttons to the menu, Track Order and the home page) instead of the host’s generic error. It doesn’t use the database or any scripts. Both `.htaccess` files set `ErrorDocument 404 /404.php`.
+- **`robots.txt`.** Search engines may list the public pages and menu photos, but not admin, staff, rider, customer, API or account pages.
+- New browser test covering the preview tags and image, the 404 page and `robots.txt`.
+
 ## Privacy Notice and Terms open in a pop-up (2026-12-12)
 
 **For customers.** Clicking *Privacy Notice* or *Terms* anywhere (footer, sign-in, Create account, Continue with Google, checkout) now opens it in a pop-up over the page instead of leaving it. What you typed in a form stays there. Close it with **Close**, the **×**, the Esc key or a click outside it. *Open as a full page* opens the usual page in a new tab.

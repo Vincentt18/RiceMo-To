@@ -4,6 +4,8 @@
 
 Options -Indexes
 DirectoryIndex index.php
+# Addresses that don't exist get the site's own "Page not found" page (public/404.php).
+ErrorDocument 404 /404.php
 
 <IfModule mod_rewrite.c>
   RewriteEngine On

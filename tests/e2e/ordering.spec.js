@@ -114,3 +114,31 @@ test('the Privacy Notice and Terms open over the sign-up form and keep what was 
   await expect(page.locator('#name')).toHaveValue('Dialog Tester');
   expect(problems).toEqual([]);
 });
+
+test('link previews, the 404 page and robots.txt', async ({ page, request }) => {
+  const problems = watchForPageErrors(page);
+
+  // Facebook/Messenger previews: description, title and a full-address preview image that loads.
+  await page.goto(url('/index.php'));
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /rice meals/i);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Rice Mo’To/);
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(image).toMatch(/^https?:\/\/.+\/assets\/images\/share-preview\.jpg$/);
+  const preview = await request.get(url('/assets/images/share-preview.jpg'));
+  expect(preview.status()).toBe(200);
+  expect(preview.headers()['content-type']).toContain('image/jpeg');
+
+  // The page Apache shows for unknown addresses (ErrorDocument 404).
+  const notFound = await page.goto(url('/404.php'));
+  expect(notFound.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t find that page');
+  await expect(page.getByRole('link', { name: 'See the menu' })).toHaveAttribute('href', '/index.php#menu');
+
+  const robots = await request.get(url('/robots.txt'));
+  expect(robots.status()).toBe(200);
+  const rules = await robots.text();
+  expect(rules).toContain('Disallow: /admin/');
+  expect(rules).not.toContain('Disallow: /uploads/');
+
+  expect(problems).toEqual([]);
+});
