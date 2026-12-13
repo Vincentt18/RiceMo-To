@@ -1,5 +1,9 @@
 # Rice Mo’To UI changelog
 
+## Cleaner order card (2026-12-13)
+
+**For customers.** Opening one order (for example right after placing it) no longer draws a beige frame around its card. The highlight ring (`.order-highlight` in `account-pages.css`) sat on a square box around the rounded card, and the page already shows only that order, so it is gone.
+
 ## Privacy Notice and Terms approved (2026-12-13)
 
 **For customers.** Philippine counsel has reviewed both pages, so the *Draft for review* notice is gone. The text and versions (`2026-12-13`) are unchanged. The README now says to update and re-review them, and raise their versions, whenever the site changes what it collects, who it shares with or how ordering works.
