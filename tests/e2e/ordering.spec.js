@@ -106,6 +106,39 @@ test('the kitchen marks a dish sold out, and the menu stops offering it until it
   await kitchenContext.close();
 });
 
+test('the counter prints an order slip and the kitchen prints a ticket', async ({ page }) => {
+  // No print dialog in a test browser: record which page asked to print instead.
+  await page.addInitScript(() => {
+    window.print = () => { window.top.printed = [...(window.top.printed || []), document.title]; };
+  });
+  const problems = watchForPageErrors(page);
+  await signIn(page, 'staff');
+
+  // POS: a cash sale, then its slip.
+  await page.goto(url('/staff/pos.php'));
+  await page.locator('[data-pos-item]').first().click();
+  await page.locator('#cash-received').fill('1000');
+  await page.locator('[data-pos-submit]').click();
+  await expect(page.locator('[data-pos-message]')).toContainText('sent to the kitchen');
+  const orderNumber = (await page.locator('[data-pos-message]').textContent()).match(/RM\w+/)[0];
+  await page.getByRole('button', { name: 'Print slip' }).click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toEqual([`Order slip ${orderNumber} — Rice Mo’To`]);
+
+  // Paper width is remembered on this device.
+  const paper = page.locator('[data-print-paper]');
+  await expect(paper).toHaveText('Paper: 80 mm');
+  await paper.click();
+  await expect(paper).toHaveText('Paper: 58 mm');
+
+  // Kitchen board: the same order's ticket, on 58 mm paper.
+  await page.goto(url('/staff/kitchen-board.php'));
+  await page.getByRole('button', { name: `Print kitchen ticket for order ${orderNumber}` }).click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toEqual([`Kitchen ticket ${orderNumber} — Rice Mo’To`]);
+  const preview = await page.request.get(url(`/staff/print-order.php?order=${orderNumber}`));
+  expect(await preview.text()).toContain('paper-58');
+  expect(problems).toEqual([]);
+});
+
 // Every main page loads without script errors or CSP blocks (the CSP is strict: a new script,
 // style or font from another site breaks a page silently unless it is allowed).
 const pages = [

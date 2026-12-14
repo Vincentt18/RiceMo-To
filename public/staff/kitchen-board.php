@@ -17,6 +17,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <div class="kitchen-live-status"><i aria-hidden="true"></i><span>Live</span><small data-kitchen-updated>Connecting…</small></div>
     <div class="kitchen-view-controls">
       <button class="admin-secondary-button kitchen-sold-out-button" type="button" aria-haspopup="dialog" data-sold-out-open>Sold out <span class="kitchen-sold-out-count" data-sold-out-count hidden>0</span></button>
+      <button class="admin-secondary-button" type="button" data-print-paper>Paper: 80 mm</button>
       <button class="admin-secondary-button" type="button" aria-pressed="false" data-kitchen-mute>Mute sound</button>
       <button class="admin-secondary-button" type="button" aria-pressed="false" data-kitchen-large>Large text</button>
     </div>
@@ -46,5 +47,6 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
   </div>
 </dialog>
 <script nonce="<?= h(csp_nonce()) ?>">window.RiceMotoKitchen={csrf:<?= json_encode(csrf_token()) ?>,riders:<?= json_encode($riders, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>};</script>
+<script src="<?= h(asset_url('/assets/js/print-order.js')) ?>"></script>
 <?= js_module('kitchen') ?>
 <?php require __DIR__ . '/../../src/includes/admin-layout-end.php'; ?>

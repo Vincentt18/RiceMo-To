@@ -1180,6 +1180,41 @@
   margin-top: 0.8rem;
 }
 
+/* Print ticket / Print slip (assets/js/print-order.js). */
+.kitchen-print-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.kitchen-print-button {
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.7rem;
+  color: var(--admin-ink);
+  background: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.kitchen-print-button:hover {
+  border-color: var(--admin-ink);
+}
+
+.kitchen-print-button:focus-visible {
+  outline: 3px solid var(--admin-amber);
+  outline-offset: 2px;
+}
+
+.kitchen-print-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 .kitchen-order-action {
   width: 100%;
   min-height: 3rem;

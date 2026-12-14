@@ -10,6 +10,7 @@
 // - The board keeps checking once a minute in a background tab, so alerts still sound.
 //
 // Sold out (sold-out.js): the "Sold out" button opens a list of dishes to mark sold out or back on sale.
+// Printing: each card has Print ticket / Print slip (assets/js/print-order.js, loaded by the page).
 import { escapeHtml as esc } from '../shared/html.js';
 import { parseServerDate } from '../shared/format.js';
 import { postJson, getJson } from '../shared/api.js';
@@ -184,6 +185,10 @@ function init(config, columns) {
       ${order.rider_name ? `<p class="kitchen-order-rider">Rider: ${esc(order.rider_name)}</p>` : ''}
       <div class="kitchen-order-footer"><span>₱${Number(order.total).toFixed(2)}</span><span>${esc(paymentText(order))}</span></div>
       <div class="kitchen-order-controls">${actionFor(order)}</div>
+      <div class="kitchen-print-actions">
+        <button type="button" class="kitchen-print-button" data-print-order="${esc(order.order_number)}" data-print-copy="kitchen" aria-label="Print kitchen ticket for order ${esc(order.order_number)}">Print ticket</button>
+        <button type="button" class="kitchen-print-button" data-print-order="${esc(order.order_number)}" data-print-copy="slip" aria-label="Print order slip for order ${esc(order.order_number)}">Print slip</button>
+      </div>
     </article>`;
   }
 
@@ -282,6 +287,28 @@ function init(config, columns) {
       button.insertAdjacentElement('beforebegin', message);
       button.disabled = false;
       button.textContent = 'Try again';
+    }
+  });
+
+  // ---- Printing (assets/js/print-order.js) ----
+  document.addEventListener('click', async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest('[data-print-order]');
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+    if (!window.RiceMotoPrint) {
+      window.showAdminToast?.('Printing is unavailable. Refresh the page and try again.', 'error');
+      return;
+    }
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Opening…';
+    try {
+      await window.RiceMotoPrint.printOrder(button.dataset.printOrder, button.dataset.printCopy);
+    } catch (error) {
+      window.showAdminToast?.(error.message, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
     }
   });
 

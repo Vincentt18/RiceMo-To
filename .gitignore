@@ -18,3 +18,7 @@ var/phpunit-cache/
 var/phpstan-cache/
 var/playwright-report/
 var/playwright-results/
+
+# Admin SQL from database/create_admin.php --out (contains a password hash)
+admin.sql
+*.admin.sql

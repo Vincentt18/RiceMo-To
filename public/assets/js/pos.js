@@ -65,15 +65,38 @@
     try {
       const response = await fetch('/api/orders/create.php', { method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':window.RiceMotoPOS.csrf}, body:JSON.stringify({
         items:[...cart.values()].map(({id,quantity})=>({id,quantity})), order_type:document.querySelector('#pos-type').value, payment_method:'cod',pos_cash:true,cash_received:cashInput.value,
-        customer_name:document.querySelector('#pos-name').value.trim() || 'Walk-in customer',customer_phone:document.querySelector('#pos-phone').value.trim() || 'N/A',
+        customer_name:document.querySelector('#pos-name').value.trim() || 'Walk-in customer',customer_phone:document.querySelector('#pos-phone').value.trim(),
         delivery_address:delivery?document.querySelector('#pos-address').value.trim():null,delivery_lat:delivery?deliveryCoords.lat:null,delivery_lng:delivery?deliveryCoords.lng:null
       })});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Unable to submit sale');
       message.textContent=`Order ${result.order_number} sent to the kitchen.`;
+      showPrint(result.order_number, cashInput.value);
       cart.clear(); cashInput.value=''; deliveryCoords=null;deliveryFee=0;render();
-    } catch (error) { message.textContent=error.message; }
+    } catch (error) { message.textContent=error.message; showPrint(null); }
     finally { button.disabled=false; }
+  });
+
+  // Print slip / Print kitchen ticket for the last sale (assets/js/print-order.js). The slip shows
+  // the cash handed over and the change.
+  const printBox = document.querySelector('[data-pos-print]');
+  let lastSale = null;
+  function showPrint(orderNumber, cash = '') {
+    lastSale = orderNumber ? { orderNumber, cash } : null;
+    printBox?.classList.toggle('hidden', !lastSale);
+    printBox?.classList.toggle('grid', !!lastSale);
+  }
+  printBox?.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-pos-print-copy]') : null;
+    if (!(button instanceof HTMLButtonElement) || !lastSale || button.disabled) return;
+    const message = document.querySelector('[data-pos-message]');
+    if (!window.RiceMotoPrint) { message.textContent = 'Printing is unavailable. Refresh the page and try again.'; return; }
+    const copy = button.dataset.posPrintCopy;
+    button.disabled = true;
+    try {
+      await window.RiceMotoPrint.printOrder(lastSale.orderNumber, copy, copy === 'slip' ? { cash: lastSale.cash } : {});
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; }
   });
   render();
 })();

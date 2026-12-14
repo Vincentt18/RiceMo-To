@@ -134,6 +134,19 @@ final class OrderCreationTest extends ApiTestCase
         self::assertNull($order['user_id'], 'A walk-in order belongs to no customer account');
     }
 
+    public function testWalkInSaleNeedsNoPhoneButDeliveriesDo(): void
+    {
+        $staff = $this->signedIn('staff');
+        $cash = ['pos_cash' => true, 'cash_received' => '1000'];
+        self::assertSame('', $this->placedOrder($staff, [['tapsilog-supreme', 1]], $cash + ['customer_phone' => ''])['customer_phone']);
+        self::assertSame('', $this->placedOrder($staff, [['tapsilog-supreme', 1]], $cash + ['customer_phone' => 'N/A', 'order_type' => 'dine_in'])['customer_phone'], 'Older POS pages send N/A');
+        $this->assertError(422, 'valid Philippine mobile number', $this->placeOrder($staff, [['tapsilog-supreme', 1]], $cash + ['customer_phone' => '12345']));
+        $this->assertError(422, 'valid Philippine mobile number', $this->placeOrder($staff, [['tapsilog-supreme', 1]], $cash + [
+            'customer_phone' => '', 'order_type' => 'delivery', 'delivery_address' => 'Lemery, Batangas', 'delivery_lat' => 13.88, 'delivery_lng' => 120.91,
+        ]));
+        $this->assertError(422, 'valid Philippine mobile number', $this->placeOrder($this->signedIn('customer'), [['tapsilog-supreme', 1]], ['customer_phone' => '']));
+    }
+
     public function testCustomerCannotMarkTheirOwnOrderPaid(): void
     {
         $customer = $this->signedIn('customer');

@@ -1,5 +1,28 @@
 # Rice Mo’To UI changelog
 
+## Fix: administrator SQL for phpMyAdmin (2026-12-15)
+
+**For owners setting up a host without a shell.** `database\create_admin.php --sql` printed its questions (*Password …:*, *Phone number …:*) on the same output as the SQL. Copied or saved with `> admin.sql`, the SQL then started with that text and phpMyAdmin refused it (#1064 syntax error).
+- The questions now go to the terminal only, so the output is just the SQL.
+- `--phone=` (empty) means no phone, instead of asking anyway.
+- The SQL says to select the app database first, and ends with a `SELECT` that shows the account with role `admin`, so you can see that it worked.
+- `--out=admin.sql` saves the SQL to a file as UTF-8, to open and copy from (`> admin.sql` in Windows PowerShell saves UTF-16, which phpMyAdmin's Import can reject). It refuses a folder inside `public/`, where the file could be downloaded, and `admin.sql` is in `.gitignore`.
+- README: use `--out` rather than copying from a wrapped terminal, and use single quotes for `--password` in PowerShell (in double quotes a `$` in the password is treated as a variable).
+- New test: the generated SQL, run as phpMyAdmin would, gives an admin who can sign in, both for a new email and for an existing account.
+
+## Printed kitchen tickets and order slips (2026-12-15)
+
+**For the kitchen and counter.** Orders can be printed on a 58 mm or 80 mm thermal printer.
+- **Kitchen board:** every order card has **Print ticket** and **Print slip**. The print dialog opens straight from the board.
+- **POS:** after a sale, **Print slip** and **Print kitchen ticket** appear. The slip includes the cash received and the change.
+- **Kitchen ticket:** order number, *Walk-in / Pickup / Delivery* in large type, the customer, each dish with quantity and extras in large print, notes, delivery address and payment. No prices.
+- **Order slip:** store name, address and phone, the order details, each dish with its price, subtotal, discount, delivery fee, total, payment and *ORDER SLIP – NOT AN OFFICIAL RECEIPT*.
+- A cancelled order prints with *CANCELLED* across the top.
+- **Paper: 80 mm / 58 mm** on the kitchen board and POS sets the paper width for that device. Opened by itself (`/staff/print-order.php?order=…`), the page is a preview with Print, copy and paper-size buttons.
+- Printing goes through the browser, so it works with any thermal printer installed on the tablet or PC. Choose it as the printer once, with margins set to *None*.
+
+**Fix: walk-in sales without a phone number.** The POS treats the phone as optional, but the server refused every counter sale without a valid mobile number. A walk-in, pickup or dine-in sale at the counter now needs no phone. Deliveries still do, so the rider can call, and so do customers ordering online.
+
 ## Mark dishes sold out from the kitchen board (2026-12-14)
 
 **For the kitchen.** A new **Sold out** button on the kitchen board opens a list of every dish on the menu, with a search box. Tap **Mark sold out** when the kitchen runs out of something, and **Back on sale** when it's available again. Sold-out dishes are listed first, each with when it will be back (for example *Back at 10:00 AM tomorrow*), and the button shows how many are sold out.

@@ -1,0 +1,261 @@
+/* Kitchen ticket and order slip (staff/print-order.php) for 58 mm / 80 mm thermal printers.
+   The printer driver sets the roll width; this sets the printable width inside it (about 72 mm
+   on 80 mm paper, 48 mm on 58 mm) and plain black text, which thermal printers handle best. */
+@page {
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: #000;
+  background: #e7e5e0;
+  font: 12px/1.35 "Courier New", Courier, monospace;
+}
+
+.paper-58 {
+  font-size: 10.5px;
+}
+
+/* ---- Screen preview ---- */
+.print-toolbar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: #202124;
+  font: 600 14px/1.2 system-ui, sans-serif;
+}
+
+.print-toolbar button,
+.print-toolbar a {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0 0.9rem;
+  border: 1px solid #5f6368;
+  border-radius: 999px;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.print-toolbar .print-toolbar-primary {
+  border-color: #e08a00;
+  color: #202124;
+  background: #e08a00;
+  font-weight: 800;
+}
+
+.print-toolbar [aria-current] {
+  border-color: #fff;
+  color: #202124;
+  background: #fff;
+}
+
+.print-toolbar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.print-toolbar-group {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.ticket {
+  width: 72mm;
+  margin: 1.5rem auto;
+  padding: 4mm 3mm 6mm;
+  background: #fff;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 15%);
+}
+
+.paper-58 .ticket {
+  width: 48mm;
+  padding: 3mm 1.5mm 5mm;
+}
+
+/* ---- Ticket ---- */
+.ticket p {
+  margin: 0;
+}
+
+.ticket-head {
+  padding-bottom: 2mm;
+  border-bottom: 1px dashed #000;
+  text-align: center;
+}
+
+.ticket-kind {
+  font-size: 0.9em;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ticket-number {
+  font-size: 1.6em;
+  font-weight: 700;
+}
+
+.ticket-type {
+  margin: 1mm 0 !important;
+  padding: 0.5mm 0;
+  border-top: 2px solid #000;
+  border-bottom: 2px solid #000;
+  font-size: 1.35em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ticket-store {
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.ticket-banner {
+  margin-bottom: 2mm !important;
+  font-size: 1.2em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ticket-items {
+  margin: 0;
+  padding: 2mm 0;
+  border-bottom: 1px dashed #000;
+  list-style: none;
+}
+
+.ticket-items li {
+  display: flex;
+  gap: 2mm;
+  justify-content: space-between;
+  padding: 0.6mm 0;
+}
+
+.ticket-items li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ticket-items small {
+  display: block;
+  padding-left: 3mm;
+  font-size: 0.92em;
+}
+
+.ticket-items b {
+  flex: none;
+}
+
+/* Kitchen: quantity first and large, read from across the counter. */
+.ticket-items.is-kitchen li {
+  justify-content: flex-start;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.ticket-items.is-kitchen small {
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.ticket-notes {
+  margin-top: 2mm !important;
+  padding: 1.5mm;
+  border: 2px solid #000;
+  font-size: 1.1em;
+  overflow-wrap: anywhere;
+}
+
+.ticket-address,
+.ticket-foot,
+.ticket-payment {
+  margin-top: 2mm !important;
+  overflow-wrap: anywhere;
+}
+
+.ticket-meta,
+.ticket-totals {
+  margin: 0;
+  padding: 2mm 0;
+  border-bottom: 1px dashed #000;
+}
+
+.ticket-meta div,
+.ticket-totals div {
+  display: flex;
+  gap: 2mm;
+  justify-content: space-between;
+}
+
+.ticket-meta dt,
+.ticket-totals dt {
+  flex: none;
+}
+
+.ticket-meta dd,
+.ticket-totals dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ticket-totals .is-total {
+  margin: 1mm 0;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.ticket-disclaimer {
+  margin-top: 3mm !important;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ticket-thanks {
+  margin-top: 1mm !important;
+  text-align: center;
+}
+
+.ticket-printed {
+  margin-top: 3mm !important;
+  font-size: 0.85em;
+  text-align: center;
+}
+
+.ticket-missing {
+  padding: 4mm 0;
+  font: 15px/1.5 system-ui, sans-serif;
+  text-align: center;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .print-toolbar {
+    display: none;
+  }
+
+  .ticket {
+    margin: 0;
+    box-shadow: none;
+  }
+}

@@ -35,7 +35,7 @@ final class AccessControlTest extends ApiTestCase
         '/admin/dashboard.php' => ['admin'], '/admin/delivery-proof.php' => ['admin'], '/admin/inventory.php' => ['admin'],
         '/admin/menu.php' => ['admin'], '/admin/reports.php' => ['admin'], '/admin/settings.php' => ['admin'],
         '/admin/staff.php' => ['admin'], '/admin/users.php' => ['admin'],
-        '/staff/kitchen-board.php' => ['staff', 'admin'], '/staff/pos.php' => ['staff', 'admin'],
+        '/staff/kitchen-board.php' => ['staff', 'admin'], '/staff/pos.php' => ['staff', 'admin'], '/staff/print-order.php' => ['staff', 'admin'],
         '/rider/deliveries.php' => ['rider'],
         '/customer/checkout.php' => ['customer'], '/customer/orders.php' => ['customer'],
     ];

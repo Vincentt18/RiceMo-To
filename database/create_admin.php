@@ -8,9 +8,11 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../src/includes/bootstrap.php';
 
+// Prompts go to STDERR, so with --sql the standard output is only the SQL: safe to copy, and
+// typed answers never end up glued to the first line of the SQL.
 function prompt(string $label, bool $allowEmpty = false): string
 {
-    fwrite(STDOUT, $label);
+    fwrite(STDERR, $label);
     $value = fgets(STDIN);
     if ($value === false) {
         return '';
@@ -49,11 +51,11 @@ if ($name === '') {
 if ($email === '') {
     $email = prompt('Admin email address: ');
 }
-if ($phone === '') {
+if ($phone === '' && !array_key_exists('phone', $args)) { // --phone= (empty) means no phone
     $phone = prompt('Phone number (optional, press Enter to skip): ', true);
 }
 if ($password === '') {
-    fwrite(STDOUT, "Password (input may be visible; use a strong password): ");
+    fwrite(STDERR, "Password (input may be visible; use a strong password): ");
     $password = (string)fgets(STDIN);
     $password = rtrim($password, "\r\n");
 }
@@ -75,23 +77,49 @@ if (strlen($password) < 12
 
 $hash = password_hash($password, PASSWORD_DEFAULT);
 
-if (!empty($args['sql'])) {
-    // For hosts without shell access (e.g. InfinityFree): print SQL to run once in phpMyAdmin.
+if (!empty($args['sql']) || isset($args['out'])) {
+    // For hosts without shell access (e.g. InfinityFree): SQL to run once in phpMyAdmin, printed,
+    // or with --out=admin.sql saved as UTF-8 (PowerShell's "> file" would save UTF-16).
     $quote = static fn(?string $value): string => $value === null
         ? 'NULL'
         : "'" . str_replace(['\\', "'"], ['\\\\', "''"], $value) . "'";
-    fwrite(STDOUT, "-- Run once in phpMyAdmin (SQL tab) on the app database. Do not save this output.\n");
-    fwrite(STDOUT, sprintf(
-        "INSERT INTO users (name, email, phone, password_hash, role, is_active, email_verified_at)\n"
-        . "VALUES (%s, %s, %s, %s, 'admin', 1, NOW())\n"
-        . "ON DUPLICATE KEY UPDATE name = VALUES(name), phone = VALUES(phone), password_hash = VALUES(password_hash),"
-        . " role = 'admin', is_active = 1, auth_version = auth_version + 1, email_verified_at = NOW(),"
-        . " verification_token_hash = NULL, verification_token_expires_at = NULL;\n",
-        $quote($name),
-        $quote((string)$emailValidated),
-        $quote($phone !== '' ? $phone : null),
-        $quote($hash)
-    ));
+    $sql = "-- Rice Mo'To administrator. In phpMyAdmin, click the app database on the left first\n"
+        . "-- (e.g. if0_..._db), open its SQL tab, paste everything below and click Go.\n"
+        . "-- The last line shows the account: role must be 'admin'. Delete any saved copy afterwards.\n"
+        . sprintf(
+            "INSERT INTO users (name, email, phone, password_hash, role, is_active, email_verified_at)\n"
+            . "VALUES (%s, %s, %s, %s, 'admin', 1, NOW())\n"
+            . "ON DUPLICATE KEY UPDATE name = VALUES(name), phone = VALUES(phone), password_hash = VALUES(password_hash),"
+            . " role = 'admin', is_active = 1, auth_version = auth_version + 1, email_verified_at = NOW(),"
+            . " verification_token_hash = NULL, verification_token_expires_at = NULL;\n"
+            . "SELECT id, name, email, role, is_active FROM users WHERE email = %s;\n",
+            $quote($name),
+            $quote((string)$emailValidated),
+            $quote($phone !== '' ? $phone : null),
+            $quote($hash),
+            $quote((string)$emailValidated)
+        );
+
+    if (!isset($args['out'])) {
+        fwrite(STDOUT, $sql);
+        exit(0);
+    }
+    $out = (string)$args['out'];
+    $publicDir = realpath(__DIR__ . '/../public');
+    $outDir = realpath(dirname($out === '' ? '.' : $out));
+    if (!str_ends_with(strtolower($out), '.sql') || $outDir === false) {
+        fwrite(STDERR, "Use --out=FILE.sql in an existing folder, e.g. --out=admin.sql\n");
+        exit(1);
+    }
+    if ($publicDir !== false && str_starts_with(strtolower($outDir . DIRECTORY_SEPARATOR), strtolower($publicDir . DIRECTORY_SEPARATOR))) {
+        fwrite(STDERR, "Don't save it inside public/: anyone could download it. Choose another folder.\n");
+        exit(1);
+    }
+    if (file_put_contents($out, $sql) === false) {
+        fwrite(STDERR, "Could not write {$out}.\n");
+        exit(1);
+    }
+    fwrite(STDERR, "Saved to {$out}. Open it, paste everything into phpMyAdmin's SQL tab, then delete the file.\n");
     exit(0);
 }
 

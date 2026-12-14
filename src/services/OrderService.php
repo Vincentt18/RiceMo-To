@@ -65,10 +65,17 @@ final class OrderService
         if ($name === '' || strlen($name) > 120) {
             throw new InvalidArgumentException('A valid customer name and phone number are required');
         }
-        try {
-            $phone = CheckoutQuoteService::normalizePhilippinePhone(trim((string)($data['customer_phone'] ?? '')));
-        } catch (InvalidArgumentException $e) {
-            throw new InvalidFieldException('customer_phone', $e->getMessage(), $e);
+        $phoneInput = trim((string)($data['customer_phone'] ?? ''));
+        if (!$isCustomer && $type !== 'delivery' && in_array(strtoupper($phoneInput), ['', 'N/A'], true)) {
+            // A walk-in sale at the counter needs no phone (older POS pages send "N/A"); a delivery
+            // does, so the rider can call.
+            $phone = '';
+        } else {
+            try {
+                $phone = CheckoutQuoteService::normalizePhilippinePhone($phoneInput);
+            } catch (InvalidArgumentException $e) {
+                throw new InvalidFieldException('customer_phone', $e->getMessage(), $e);
+            }
         }
 
         $quoteService = new CheckoutQuoteService($this->pdo);
