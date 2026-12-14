@@ -23,7 +23,7 @@ try {
 
     $itemStmt = $pdo->prepare('SELECT menu_item_id,item_name,quantity,options_json FROM order_items WHERE order_id=? ORDER BY id');
     $itemStmt->execute([(int)$order['id']]);
-    $menuStmt = $pdo->prepare('SELECT is_available, EXISTS(SELECT 1 FROM recipes WHERE menu_item_id=menu_items.id) AS has_recipe FROM menu_items WHERE id=?');
+    $menuStmt = $pdo->prepare('SELECT is_available AND ' . MenuRepository::notSoldOutSql('menu_items') . ' AS is_available, EXISTS(SELECT 1 FROM recipes WHERE menu_item_id=menu_items.id) AS has_recipe FROM menu_items WHERE id=?');
     $addonStmt = $pdo->prepare('SELECT is_available FROM addons WHERE id=?');
 
     $items = [];

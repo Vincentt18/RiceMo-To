@@ -63,6 +63,10 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
             <div><h3><?= h($item['name']) ?></h3><p><?= h($item['category'] ?? 'Uncategorized') ?></p></div>
             <strong>₱<?= Money::display((string)$item['price']) ?></strong>
           </div>
+          <?php $soldOutUntil = $item['sold_out_until'] !== null ? new DateTimeImmutable((string)$item['sold_out_until']) : null; ?>
+          <?php if ($soldOutUntil !== null && $soldOutUntil > new DateTimeImmutable() && $item['is_available']): ?>
+            <p class="admin-menu-sold-out">Sold out (kitchen) · <?= h(MenuSoldOutService::backLabel($soldOutUntil, new DateTimeImmutable())) ?></p>
+          <?php endif; ?>
           <form method="post" class="admin-availability-form" data-menu-availability>
             <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">
             <input type="hidden" name="action" value="save">

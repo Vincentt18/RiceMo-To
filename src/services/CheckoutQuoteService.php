@@ -111,7 +111,8 @@ final class CheckoutQuoteService
         $resolved = [];
         $subtotalCents = 0;
         $menu = $this->pdo->prepare(
-            'SELECT id,name,image_url,price,is_available,EXISTS(SELECT 1 FROM recipes WHERE menu_item_id=menu_items.id) AS has_recipe FROM menu_items WHERE id=? LOCK IN SHARE MODE'
+            'SELECT id,name,image_url,price,is_available,NOT ' . MenuRepository::notSoldOutSql('menu_items') . ' AS sold_out,'
+            . 'EXISTS(SELECT 1 FROM recipes WHERE menu_item_id=menu_items.id) AS has_recipe FROM menu_items WHERE id=? LOCK IN SHARE MODE'
         );
         $addon = $this->pdo->prepare('SELECT id,name,price,is_available FROM addons WHERE id=? LOCK IN SHARE MODE');
 
@@ -128,6 +129,9 @@ final class CheckoutQuoteService
             $product = $menu->fetch();
             if (!$product || !(int)$product['is_available'] || !(int)$product['has_recipe']) {
                 throw new DomainException('A selected item is unavailable');
+            }
+            if ((int)$product['sold_out']) {
+                throw new DomainException($product['name'] . ' is sold out for now. Please remove it from your cart.');
             }
 
             $unitPriceCents = Money::toCents((string)$product['price']);

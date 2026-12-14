@@ -165,7 +165,7 @@ final class ChatbotService
     {
         $words = array_values(array_filter($words, fn($w) => strlen($w) >= 4));
         if (!$words) return null;
-        $items = $this->pdo->query('SELECT name, price, description FROM menu_items WHERE is_available=1')->fetchAll();
+        $items = $this->pdo->query('SELECT name, price, description, sold_out_until FROM menu_items WHERE is_available=1')->fetchAll();
         $best = null;
         $bestScore = 0.0;
         foreach ($items as $item) {
@@ -180,7 +180,10 @@ final class ChatbotService
                 $bestScore = $score;
             }
         }
-        return $bestScore >= 0.6 ? $best : null;
+        if ($bestScore < 0.6 || $best === null) return null;
+        // Sold out by the kitchen: still found, so the answer can say so instead of "not on the menu".
+        $best['sold_out'] = $best['sold_out_until'] !== null && (string)$best['sold_out_until'] > date('Y-m-d H:i:s');
+        return $best;
     }
 
     // ---- Answers ----------------------------------------------------------------------------
@@ -231,12 +234,13 @@ final class ChatbotService
 
     private function bestSellers(): array
     {
-        $items = $this->pdo->query(
+        $stmt = $this->pdo->prepare(
             "SELECT m.name,m.price,COALESCE(SUM(CASE WHEN o.status='completed' THEN oi.quantity ELSE 0 END),0) AS sold
              FROM menu_items m
              LEFT JOIN order_items oi ON oi.menu_item_id=m.id
              LEFT JOIN orders o ON o.id=oi.order_id
              WHERE m.is_available=1
+               AND (m.sold_out_until IS NULL OR m.sold_out_until <= ?)
                AND EXISTS (SELECT 1 FROM recipes r WHERE r.menu_item_id=m.id)
                AND NOT EXISTS (
                  SELECT 1 FROM recipes r JOIN ingredients i ON i.id=r.ingredient_id
@@ -245,7 +249,10 @@ final class ChatbotService
                )
              GROUP BY m.id
              ORDER BY sold DESC,m.is_featured DESC,m.name LIMIT 3"
-        )->fetchAll();
+        );
+        // The time is passed in (not NOW()) so the same query runs on SQLite in the tests.
+        $stmt->execute([date('Y-m-d H:i:s')]);
+        $items = $stmt->fetchAll();
         if (!$items) {
             return self::reply('Our menu is being refreshed. Please check back soon.');
         }
@@ -254,6 +261,12 @@ final class ChatbotService
 
     private function menuItemReply(array $item): array
     {
+        if (!empty($item['sold_out'])) {
+            return self::reply(
+                'Sorry, ' . $item['name'] . ' is sold out for now. It will be back on the menu when we next open. Try one of our best sellers!',
+                ['Best sellers', 'Store hours']
+            );
+        }
         $description = trim((string)($item['description'] ?? ''));
         if (mb_strlen($description) > 140) {
             $description = rtrim(mb_substr($description, 0, 137)) . '…';

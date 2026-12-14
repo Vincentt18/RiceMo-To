@@ -1,5 +1,15 @@
 # Rice Mo’To UI changelog
 
+## Mark dishes sold out from the kitchen board (2026-12-14)
+
+**For the kitchen.** A new **Sold out** button on the kitchen board opens a list of every dish on the menu, with a search box. Tap **Mark sold out** when the kitchen runs out of something, and **Back on sale** when it's available again. Sold-out dishes are listed first, each with when it will be back (for example *Back at 10:00 AM tomorrow*), and the button shows how many are sold out.
+
+**For customers and the counter.** A sold-out dish shows *Sold out* on the menu and can't be added. Checkout, the POS, *Order again* and the chat assistant all refuse it. If it is already in a cart, placing the order says which dish is sold out.
+
+**Comes back by itself.** A mark lasts until the store's next opening time: marked during business hours, the dish is back at the next opening; marked before opening or after closing, it lasts through the coming session. Staff and admins can both use it, and each change is recorded in the activity log. Admin → Menu shows *Sold out (kitchen)* on the dish while it lasts. The admin's *Available* switch is unchanged and still hides a dish until it is turned back on.
+
+**Update:** run `php scripts\migrate.php` (adds `menu_items.sold_out_until`). The InfinityFree installer applies it automatically.
+
 ## Cleaner order card (2026-12-13)
 
 **For customers.** Opening one order (for example right after placing it) no longer draws a beige frame around its card. The highlight ring (`.order-highlight` in `account-pages.css`) sat on a square box around the rounded card, and the page already shows only that order, so it is gone.

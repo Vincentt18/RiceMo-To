@@ -840,6 +840,146 @@
   font-weight: 500;
 }
 
+/* Sold-out dishes: toolbar button (with a count while any are sold out) and its drawer. */
+.kitchen-sold-out-button {
+  gap: 0.45rem;
+}
+
+.kitchen-sold-out-button.has-sold-out {
+  border-color: var(--admin-danger);
+  color: var(--admin-danger);
+}
+
+.kitchen-sold-out-count {
+  display: inline-grid;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--admin-danger);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.kitchen-sold-out-count[hidden] {
+  display: none;
+}
+
+.kitchen-sold-out-intro {
+  margin: 1rem 0;
+  color: var(--admin-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.kitchen-sold-out-search {
+  flex: none;
+}
+
+.kitchen-sold-out-search input {
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-sm);
+  font: inherit;
+  font-weight: 500;
+}
+
+.kitchen-sold-out-list {
+  margin-top: 1rem;
+}
+
+.kitchen-sold-out-list h3 {
+  margin: 1.1rem 0 0.5rem;
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kitchen-sold-out-list ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kitchen-sold-out-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--admin-line);
+  border-radius: var(--admin-radius-sm);
+  background: #fff;
+}
+
+.kitchen-sold-out-item.is-sold-out {
+  border-color: #f1c4c1;
+  background: #fdf3f2;
+}
+
+.kitchen-sold-out-item > span {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.kitchen-sold-out-item b {
+  font-size: 0.92rem;
+}
+
+.kitchen-sold-out-item small {
+  color: var(--admin-muted);
+  font-size: 0.74rem;
+}
+
+.kitchen-sold-out-item.is-sold-out small {
+  color: var(--admin-danger);
+  font-weight: 700;
+}
+
+/* Big enough to hit with a gloved finger. */
+.kitchen-sold-out-toggle {
+  min-height: 2.75rem;
+  flex: none;
+  padding: 0 0.95rem;
+  border: 1px solid var(--admin-danger);
+  border-radius: 999px;
+  color: var(--admin-danger);
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kitchen-sold-out-item.is-sold-out .kitchen-sold-out-toggle {
+  border-color: var(--admin-success);
+  color: #fff;
+  background: var(--admin-success);
+}
+
+.kitchen-sold-out-toggle:focus-visible {
+  outline: 3px solid var(--admin-amber);
+  outline-offset: 2px;
+}
+
+.kitchen-sold-out-toggle:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.kitchen-sold-out-empty {
+  color: var(--admin-muted);
+  font-size: 0.85rem;
+}
+
 .kitchen-board-grid {
   display: grid;
   min-height: calc(100vh - 15.5rem);
@@ -3749,4 +3889,15 @@
   .admin-table-scroll {
     overflow: visible !important;
   }
+}
+
+/* Admin → Menu: a dish the kitchen marked sold out (from the kitchen board). */
+.admin-menu-sold-out {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--admin-radius-sm);
+  color: var(--admin-danger);
+  background: #fdf3f2;
+  font-size: 0.74rem;
+  font-weight: 750;
 }

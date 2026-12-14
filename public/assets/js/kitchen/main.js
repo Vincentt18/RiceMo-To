@@ -8,15 +8,19 @@
 // - Browsers keep sound off until someone taps the page; the Sound button then says
 //   "Turn on sound" until it is tapped. Mute is remembered on this device.
 // - The board keeps checking once a minute in a background tab, so alerts still sound.
+//
+// Sold out (sold-out.js): the "Sold out" button opens a list of dishes to mark sold out or back on sale.
 import { escapeHtml as esc } from '../shared/html.js';
 import { parseServerDate } from '../shared/format.js';
 import { postJson, getJson } from '../shared/api.js';
 import { createAlertSound } from '../shared/alert-sound.js';
+import { createSoldOutPanel } from './sold-out.js';
 
 const REFRESH_MS = 20000;
 const HIDDEN_REFRESH_MS = 60000;
 const REMINDER_AFTER_MS = 2 * 60000;
 const REMINDER_EVERY_MS = 60000;
+const SOLD_OUT_REFRESH_MS = 60000;
 
 const config = window.RiceMotoKitchen;
 const columns = [...document.querySelectorAll('[data-order-column]')];
@@ -36,6 +40,9 @@ function init(config, columns) {
   let lastLoadedAt = 0;
   let lastReminderAt = 0;
   let riders = config.riders || [];
+  // Sold-out dishes: the toolbar count follows changes made on other devices, about once a minute.
+  const soldOutPanel = createSoldOutPanel({ csrf: config.csrf });
+  let soldOutCheckedAt = Date.now();
 
   // ---- Sound ----
   const renderSound = (state) => {
@@ -236,6 +243,10 @@ function init(config, columns) {
     refreshing = true;
     try {
       await loadOrders();
+      if (Date.now() - soldOutCheckedAt >= SOLD_OUT_REFRESH_MS) {
+        soldOutCheckedAt = Date.now();
+        soldOutPanel.refresh();
+      }
     } finally {
       refreshing = false;
     }

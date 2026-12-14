@@ -13,6 +13,7 @@ $popularItems = db()->query(
     'SELECT mi.id,mi.name,mi.price,mi.image_url
      FROM menu_items mi
      WHERE mi.is_available=1
+       AND ' . MenuRepository::notSoldOutSql('mi') . '
        AND EXISTS (SELECT 1 FROM recipes r WHERE r.menu_item_id=mi.id)
        AND NOT EXISTS (
          SELECT 1 FROM recipes r JOIN ingredients i ON i.id=r.ingredient_id

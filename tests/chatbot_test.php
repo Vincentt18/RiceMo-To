@@ -19,8 +19,8 @@ $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE
 $pdo->exec("CREATE TABLE store_settings (id INTEGER PRIMARY KEY, store_name TEXT, is_open INTEGER, address TEXT, contact_phone TEXT, contact_email TEXT,
     business_hours TEXT, open_time TEXT, close_time TEXT, max_delivery_km TEXT, base_delivery_fee TEXT, per_km_rate TEXT)");
 $pdo->exec("INSERT INTO store_settings VALUES (1, 'Rice Mo''To', 1, 'Lemery, Batangas', '0917 000 0000', 'hello@example.com', 'Daily · 10:00 AM – 10:00 PM', '00:00:00', '23:59:59', '15.00', '39.00', '12.00')");
-$pdo->exec('CREATE TABLE menu_items (id INTEGER PRIMARY KEY, name TEXT, price TEXT, description TEXT, is_available INTEGER, is_featured INTEGER)');
-$pdo->exec("INSERT INTO menu_items VALUES (1, 'Tapsilog Supreme', '129.00', 'Beef tapa, garlic rice and egg.', 1, 1), (2, 'Crispy Porksilog', '119.00', '', 1, 0), (3, 'Hidden Dish', '99.00', '', 0, 0)");
+$pdo->exec('CREATE TABLE menu_items (id INTEGER PRIMARY KEY, name TEXT, price TEXT, description TEXT, is_available INTEGER, is_featured INTEGER, sold_out_until TEXT)');
+$pdo->exec("INSERT INTO menu_items VALUES (1, 'Tapsilog Supreme', '129.00', 'Beef tapa, garlic rice and egg.', 1, 1, NULL), (2, 'Crispy Porksilog', '119.00', '', 1, 0, '2000-01-01 00:00:00'), (3, 'Hidden Dish', '99.00', '', 0, 0, NULL), (4, 'Sinigang Bowl', '149.00', '', 1, 0, '" . date('Y-m-d H:i:s', time() + 3600) . "')");
 $pdo->exec('CREATE TABLE recipes (menu_item_id INTEGER, ingredient_id INTEGER, quantity REAL)');
 $pdo->exec('CREATE TABLE ingredients (id INTEGER PRIMARY KEY, quantity REAL, low_stock_threshold REAL)');
 $pdo->exec('CREATE TABLE order_items (order_id INTEGER, menu_item_id INTEGER, quantity INTEGER)');
@@ -51,6 +51,11 @@ $assertContains('₱129', $ask('how much is tapsilog?'), 'Price of a dish');
 $assertContains('Crispy Porksilog', $ask('magkano porksilg'), 'Dish name with a typo');
 $assertContains('dishes and drinks', $ask('what is on the menu'), 'Menu overview counts available items only');
 if (str_contains($ask('do you have hidden dish'), '₱99')) throw new RuntimeException('Unavailable dish was offered');
+// Marked sold out by the kitchen: the dish is named as sold out and left out of best sellers. Porksilog's mark has passed.
+$assertContains('sold out', $ask('magkano sinigang?'), 'Sold-out dish');
+if (str_contains($ask('how much is sinigang'), '₱149')) throw new RuntimeException('Sold-out dish was offered');
+if (str_contains($ask('best sellers'), 'Sinigang')) throw new RuntimeException('Sold-out dish listed as a best seller');
+$assertContains('₱119', $ask('how much is porksilog'), 'An expired sold-out mark is ignored');
 
 // FAQ answers (from src/includes/faq.php)
 $assertContains('pending', $ask('Can I cancel my order?'), 'Cancel FAQ');

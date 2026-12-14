@@ -5,11 +5,25 @@ final class MenuRepository
 {
     public function __construct(private PDO $pdo) {}
 
+    /**
+     * SQL that is true while the dish with table alias $alias is not marked sold out by the kitchen
+     * (menu_items.sold_out_until is empty or already passed). Every query that decides whether a
+     * dish can be ordered uses it, next to is_available and the stock check.
+     */
+    public static function notSoldOutSql(string $alias = 'm'): string
+    {
+        if (preg_match('/^[a-z_]+$/', $alias) !== 1) {
+            throw new InvalidArgumentException('Invalid table alias');
+        }
+        return "({$alias}.sold_out_until IS NULL OR {$alias}.sold_out_until <= NOW())";
+    }
+
     public function all(): array
     {
         return $this->pdo->query(
             'SELECT m.id,m.name,m.slug,m.description,m.image_url,m.price,m.is_featured,
                     CASE WHEN m.is_available=1
+                      AND ' . self::notSoldOutSql('m') . '
                       AND EXISTS (SELECT 1 FROM recipes r WHERE r.menu_item_id=m.id)
                       AND NOT EXISTS (
                         SELECT 1 FROM recipes r JOIN ingredients i ON i.id=r.ingredient_id
@@ -34,6 +48,7 @@ final class MenuRepository
             'SELECT m.id,m.name,m.price
              FROM menu_items m
              WHERE m.is_available=1
+               AND ' . self::notSoldOutSql('m') . '
                AND EXISTS (SELECT 1 FROM recipes r WHERE r.menu_item_id=m.id)
                AND NOT EXISTS (
                  SELECT 1 FROM recipes r JOIN ingredients i ON i.id=r.ingredient_id

@@ -71,6 +71,41 @@ test('a customer orders from the menu and the kitchen confirms it', async ({ bro
   await kitchenContext.close();
 });
 
+test('the kitchen marks a dish sold out, and the menu stops offering it until it is back on sale', async ({ browser }) => {
+  const kitchenContext = await browser.newContext();
+  const kitchen = await kitchenContext.newPage();
+  const kitchenProblems = watchForPageErrors(kitchen);
+  await signIn(kitchen, 'staff');
+  await kitchen.goto(url('/staff/kitchen-board.php'));
+  const openButton = kitchen.locator('[data-sold-out-open]');
+  await openButton.click();
+  const drawer = kitchen.locator('[data-sold-out-drawer]');
+  await expect(drawer).toBeVisible();
+  await drawer.locator('[data-sold-out-search]').fill('tapsilog');
+  await drawer.getByRole('button', { name: 'Mark Tapsilog Supreme sold out' }).click();
+  await expect(drawer.getByRole('button', { name: 'Put Tapsilog Supreme back on sale' })).toBeVisible();
+  await expect(drawer.getByText(/^Back at /)).toBeVisible();
+  await expect(kitchen.locator('[data-sold-out-count]')).toHaveText('1');
+
+  // A customer sees it as sold out and can't add it.
+  const visitor = await browser.newPage();
+  await visitor.goto(url('/index.php'));
+  const card = visitor.locator('article.food-card[data-name="tapsilog supreme"]');
+  await expect(card.getByText('Sold out')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
+
+  // Back on sale.
+  await drawer.getByRole('button', { name: 'Put Tapsilog Supreme back on sale' }).click();
+  await expect(drawer.getByRole('button', { name: 'Mark Tapsilog Supreme sold out' })).toBeVisible();
+  await expect(kitchen.locator('[data-sold-out-count]')).toBeHidden();
+  await visitor.reload();
+  await expect(card.getByText('Sold out')).toHaveCount(0);
+  expect(kitchenProblems).toEqual([]);
+
+  await visitor.close();
+  await kitchenContext.close();
+});
+
 // Every main page loads without script errors or CSP blocks (the CSP is strict: a new script,
 // style or font from another site breaks a page silently unless it is allowed).
 const pages = [

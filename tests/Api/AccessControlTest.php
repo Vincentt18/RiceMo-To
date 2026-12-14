@@ -17,6 +17,7 @@ final class AccessControlTest extends ApiTestCase
         'GET /api/deliveries/history.php' => ['rider'],
         'POST /api/deliveries/remit.php' => ['admin'],
         'POST /api/inventory/adjust.php' => ['admin'],
+        'GET /api/kitchen/sold-out.php' => ['staff', 'admin'], // POST: KitchenSoldOutTest
         'POST /api/orders/cancel.php' => ['customer'],
         'POST /api/orders/create.php' => ['customer', 'staff', 'admin'],
         'GET /api/orders/list.php' => ['customer', 'staff', 'admin', 'rider'],

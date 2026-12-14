@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-13 16:33).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-14 20:00).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
   image_url VARCHAR(500) NULL,
   price DECIMAL(10,2) NOT NULL,
   is_available TINYINT(1) NOT NULL DEFAULT 1,
+  sold_out_until DATETIME NULL,
   is_featured TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_menu_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL

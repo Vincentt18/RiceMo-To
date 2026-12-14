@@ -67,6 +67,7 @@ C:\xampp\php\php.exe -S 127.0.0.1:8085 -t C:\xampp\htdocs\Rice_Moto\public
 - If the host sits behind a reverse proxy, set `TRUSTED_PROXIES` to its documented IPs so rate limits apply per customer instead of per proxy.
 - Online orders left unpaid for 30 minutes are cancelled and their stock returned automatically while the site is in use (no cron needed). To make this happen overnight too, schedule it: on Windows run `powershell -ExecutionPolicy Bypass -File scripts\register-expiry-task.ps1` (task `RiceMotoExpireUnpaidOrders`, every 5 minutes; `-Remove` deletes it); on Linux use cron with `*/5 * * * * php /path/to/Rice_Moto/scripts/expire-unpaid-orders.php`; on hosts without cron, set `CRON_TOKEN` (32+ random characters) in `.env` and have an outside scheduler open `https://YOUR-SITE/api/cron/expire-unpaid.php?token=CRON_TOKEN` every 5 minutes.
 - The kitchen board polls every 20 seconds (once a minute in a background tab, so new-order alerts still sound) and prevents overlapping refreshes. Browsers keep sound off until someone taps the page: the board's **🔔 Turn on sound** button shows until then.
+- The board's **Sold out** button lets the kitchen mark a dish it has run out of. A sold-out dish can't be ordered (menu, checkout, POS, reorder, chat assistant) until the store's next opening time, when it comes back by itself (`menu_items.sold_out_until`, `MenuSoldOutService`). It is separate from the admin's *Available* switch in Menu, which hides a dish until an admin turns it back on.
 - Kitchen (staff) and rider sign-ins stay active for 12 idle hours, one shift; set `STAFF_IDLE_TIMEOUT_MINUTES` (30–1440) to change it. Admins and customers are signed out after 30 idle minutes, so sign the kitchen tablet in with a **staff** account, not an admin. Sessions are stored in `var/sessions` (must be writable, outside the web root).
 - Tests and checks are described under *Tests and checks* below.
 
@@ -77,7 +78,7 @@ Install the development tools once with `composer install` and `npm install` (ne
 | Command | What it does |
 |---|---|
 | `composer test` | Runs every PHP test with PHPUnit: unit tests (`tests\*Test.php`), each older script test (`tests\*_test.php`) in its own PHP process, and the API tests (`tests\Api`). |
-| `npm run test:e2e` | Browser tests with Playwright (`tests\e2e`): a customer orders from the menu and the kitchen confirms it, and every main page loads without script errors or Content-Security-Policy blocks. First run once: `npx playwright install chromium`. |
+| `npm run test:e2e` | Browser tests with Playwright (`tests\e2e`): a customer orders from the menu and the kitchen confirms it, the kitchen marks a dish sold out and back on sale, and every main page loads without script errors or Content-Security-Policy blocks. First run once: `npx playwright install chromium`. |
 | `composer analyse` | Static analysis with PHPStan (level 6, PHP 8.1–8.5). Issues that existed when it was added are listed in `phpstan-baseline.neon`; only new ones fail. Fixing a listed issue? Run `vendor\bin\phpstan analyse --generate-baseline=phpstan-baseline.neon` to shrink the list. |
 | `composer lint` | Syntax-checks every PHP file. |
 | `composer check` | Lint, analysis and PHP tests, as CI runs them. |

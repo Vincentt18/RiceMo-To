@@ -16,6 +16,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
   <div class="kitchen-toolbar">
     <div class="kitchen-live-status"><i aria-hidden="true"></i><span>Live</span><small data-kitchen-updated>Connecting…</small></div>
     <div class="kitchen-view-controls">
+      <button class="admin-secondary-button kitchen-sold-out-button" type="button" aria-haspopup="dialog" data-sold-out-open>Sold out <span class="kitchen-sold-out-count" data-sold-out-count hidden>0</span></button>
       <button class="admin-secondary-button" type="button" aria-pressed="false" data-kitchen-mute>Mute sound</button>
       <button class="admin-secondary-button" type="button" aria-pressed="false" data-kitchen-large>Large text</button>
     </div>
@@ -34,6 +35,16 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <?php endforeach; ?>
   </div>
 </main>
+<dialog class="admin-drawer-dialog" data-sold-out-drawer aria-labelledby="sold-out-title">
+  <div class="admin-drawer-panel">
+    <header class="admin-drawer-heading"><div><p>Kitchen</p><h2 id="sold-out-title">Sold-out dishes</h2></div><button type="button" class="admin-icon-button" aria-label="Close sold-out dishes" data-sold-out-close>×</button></header>
+    <p class="kitchen-sold-out-intro">Ran out of something? Mark it sold out and it can’t be ordered online or at the counter. It comes back on the menu by itself when the store next opens.</p>
+    <label class="admin-search-field kitchen-sold-out-search">Find a dish<input type="search" data-sold-out-search placeholder="Search by dish name" autocomplete="off"></label>
+    <div class="kitchen-sold-out-list" data-sold-out-list aria-live="polite">
+      <div class="kitchen-loading" role="status"><span class="admin-spinner" aria-hidden="true"></span>Loading dishes…</div>
+    </div>
+  </div>
+</dialog>
 <script nonce="<?= h(csp_nonce()) ?>">window.RiceMotoKitchen={csrf:<?= json_encode(csrf_token()) ?>,riders:<?= json_encode($riders, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>};</script>
 <?= js_module('kitchen') ?>
 <?php require __DIR__ . '/../../src/includes/admin-layout-end.php'; ?>

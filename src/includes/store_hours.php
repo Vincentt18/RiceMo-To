@@ -71,6 +71,29 @@ function is_within_business_hours(?string $openTime, ?string $closeTime, ?DateTi
     return $now >= $openAt || $now < $closeAt;
 }
 
+/**
+ * When a dish the kitchen marks sold out comes back on the menu: at the start of the next business
+ * session, so "sold out" always means "for the rest of this session".
+ * - During business hours: the next opening time (for 18:00–02:00 hours, marked at 01:00: 18:00 today).
+ * - Outside business hours: the opening after the next one, because a dish marked before opening
+ *   (or after closing) is meant for the coming session.
+ * - No hours set, or open all day: the next midnight.
+ */
+function sold_out_clears_at(?string $openTime, ?string $closeTime, ?DateTimeImmutable $now = null): DateTimeImmutable
+{
+    $now = $now ?? new DateTimeImmutable('now');
+    $open = normalize_store_time_string((string)$openTime);
+    $withinHours = is_within_business_hours($openTime, $closeTime, $now);
+    if ($open === null || $withinHours === null || $open === normalize_store_time_string((string)$closeTime)) {
+        return $now->modify('tomorrow');
+    }
+    $nextOpen = new DateTimeImmutable($now->format('Y-m-d') . ' ' . $open);
+    if ($nextOpen <= $now) {
+        $nextOpen = $nextOpen->modify('+1 day');
+    }
+    return $withinHours ? $nextOpen : $nextOpen->modify('+1 day');
+}
+
 function store_is_effectively_open(array $settings, ?DateTimeImmutable $now = null): ?bool
 {
     if (!array_key_exists('is_open', $settings)) {

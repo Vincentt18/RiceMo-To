@@ -92,6 +92,7 @@ CREATE TABLE menu_items (
   image_url VARCHAR(500) NULL,
   price DECIMAL(10,2) NOT NULL,
   is_available TINYINT(1) NOT NULL DEFAULT 1,
+  sold_out_until DATETIME NULL,
   is_featured TINYINT(1) NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_menu_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
