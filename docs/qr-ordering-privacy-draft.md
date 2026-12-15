@@ -1,9 +1,8 @@
-# QR table ordering: draft changes to the Privacy Notice and Terms
+# QR table ordering: changes to the Privacy Notice and Terms
 
-**Status: DRAFT for review by counsel. Not yet on the site.** This is suggested wording, not legal
-advice. Keep QR table ordering **off** (Admin → Tables) until the reviewed text is published in
-`public/privacy.php` and `public/terms.php` and `PRIVACY_NOTICE_VERSION` / `TERMS_VERSION` in
-`src/includes/legal_policies.php` are raised.
+**Status: APPROVED by counsel as written and published on 2026-12-15** (Privacy Notice and Terms
+version 2026-12-15, `src/includes/legal_policies.php`). Kept as the record of what was approved and
+why. If table ordering changes what it collects, update the notice and have the change reviewed.
 
 ## What the feature does with personal information (facts for the reviewer)
 

@@ -16,7 +16,7 @@ require __DIR__ . '/../src/includes/head.php';
     <header>
       <p class="legal-eyebrow">Your information matters</p>
       <h1>Privacy Notice</h1>
-      <p class="legal-version">Version <?= h(PRIVACY_NOTICE_VERSION) ?> · Updated December 13, 2026</p>
+      <p class="legal-version">Version <?= h(PRIVACY_NOTICE_VERSION) ?> · Updated December 15, 2026</p>
     </header>
 
     <section>
@@ -30,11 +30,12 @@ require __DIR__ . '/../src/includes/head.php';
         <li><strong>Your account:</strong> your name, email address, mobile number and a securely hashed password. We never store your password in readable form. Before you can sign in, we confirm your email address with a one-time code.</li>
         <li><strong>Continue with Google:</strong> if you sign in with Google, Google shares your name, email address and an account ID with us. We don’t receive your Google password, contacts or anything else in your Google account. A Google account doesn’t need a password here.</li>
         <li><strong>Your orders:</strong> the items and options you choose, order type (delivery, pickup or dine-in), the name and phone number for the order, notes, any promo code, prices, delivery fee and total, payment method and payment status, and each change of status with its time.</li>
+        <li><strong>Table orders:</strong> if you order by scanning the QR code on your table, the name you enter, your table, and when the table’s bill was opened and paid. You don’t need an account, and we don’t ask for your phone number or email address.</li>
         <li><strong>Delivery details:</strong> your delivery address, the map pin you place or confirm, the distance and route used to work out your delivery fee and arrival time, and the rider assigned to your order.</li>
         <li><strong>Proof of delivery:</strong> when a rider hands over a delivery, they take a photo as proof that it was delivered. The photo may show the order, the place it was left or the person who received it. The photo is deleted automatically 90 days after the delivery. For cash orders we also record that the rider handed the cash over to the store.</li>
         <li><strong>Online payments:</strong> if you pay online, PayMongo handles the payment (see <em>Who we share information with</em>). We never see or store your card number, GCash or Maya login, or PIN. We receive the payment status, amount and PayMongo’s reference for the payment, and for refunds the same details of the refund.</li>
         <li><strong>Ratings:</strong> the stars and any comment you give a completed order. Ratings are seen by the store’s team and are not shown publicly.</li>
-        <li><strong>Your settings and agreements:</strong> whether you want order update emails, and a record each time you accept this notice and the Terms (the versions, the time, and whether it was at sign-up or checkout).</li>
+        <li><strong>Your settings and agreements:</strong> whether you want order update emails, and a record each time you accept this notice and the Terms (the versions, the time, and whether it was at sign-up, at checkout or for a table order).</li>
         <li><strong>Security records:</strong> a log of important account and order actions; failed sign-in attempts and request counts, stored only as scrambled (hashed) versions of the email and IP address so they can’t be read back; and technical error logs.</li>
       </ul>
       <p>The help chat on this site answers from the menu, store hours, delivery rates and, if you are signed in, your own orders. It does not save what you type and does not use an outside AI service.</p>
@@ -45,6 +46,7 @@ require __DIR__ . '/../src/includes/head.php';
       <ul>
         <li>A sign-in cookie that keeps you signed in and protects forms. It is needed for the site to work. You are signed out after 30 minutes without activity.</li>
         <li>Your cart, kept in your browser until you close it, and your choices for order alerts and sounds.</li>
+        <li>If you order from a table, a cookie that recognises your phone for 12 hours, so the page can show your orders and, once our staff have accepted one of your orders, send your next orders at that table straight to the kitchen. We save only a scrambled (hashed) version of it with your orders. Your name and the meals you choose are kept in your browser until you close the page.</li>
         <li>If you install the site as an app, copies of its pictures and styles so it opens quickly.</li>
         <li>Your location, only if you tap <em>Use my location</em> and allow it. It is used to place your map pin or check whether we deliver to you, and is only saved as part of an order you place.</li>
       </ul>
@@ -67,7 +69,7 @@ require __DIR__ . '/../src/includes/head.php';
       <h2>Who we share information with</h2>
       <p>Only what each one needs:</p>
       <ul>
-        <li><strong>Our team:</strong> kitchen staff see your order; the rider delivering it sees your name, phone number, address, map pin and notes so they can reach you; the owner and administrators see orders, ratings and delivery photos, and a rider can also see the photos they took.</li>
+        <li><strong>Our team:</strong> kitchen staff see your order; the rider delivering it sees your name, phone number, address, map pin and notes so they can reach you; the owner and administrators see orders, ratings and delivery photos, and a rider can also see the photos they took. For table orders, kitchen and counter staff see your name, your table and your order.</li>
         <li><strong>PayMongo</strong> (online payments, if you choose to pay online): your name, email address, mobile number, the order number and the amount. PayMongo processes the payment, sends you a receipt and handles refunds under its own privacy policy.</li>
         <li><strong>Google</strong>, if you use <em>Continue with Google</em>.</li>
         <li><strong>Our email provider</strong>, which sends verification codes, password resets and order emails to your address.</li>
@@ -95,6 +97,7 @@ require __DIR__ . '/../src/includes/head.php';
       <ul>
         <li>You can change your name, phone number and password, and turn order emails on or off, on your <a href="/profile.php">Profile</a> page.</li>
         <li>For a copy of your information, to correct something else, or to close your account and delete your information, contact us using the details below. We may keep records the law requires us to keep, and will tell you if we do.</li>
+        <li>If you ordered from a table without an account, give us your order number (shown on the page after you order) and the name you used, so we can find your information.</li>
         <li>If you think we have mishandled your information, please tell us first so we can fix it. You may also complain to the National Privacy Commission (<a href="https://privacy.gov.ph" target="_blank" rel="noopener">privacy.gov.ph</a>).</li>
       </ul>
     </section>

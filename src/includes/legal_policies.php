@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-const PRIVACY_NOTICE_VERSION = '2026-12-13';
-const TERMS_VERSION = '2026-12-13';
+const PRIVACY_NOTICE_VERSION = '2026-12-15';
+const TERMS_VERSION = '2026-12-15';
 
 function record_policy_acceptance(PDO $pdo, int $userId, string $context, ?int $orderId = null): void
 {

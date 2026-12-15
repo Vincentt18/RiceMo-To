@@ -51,12 +51,6 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
       <b>New</b> on the kitchen board until staff accept it; its later orders go straight to the kitchen. The table
       pays at the counter when it leaves: <b>Quick POS → Open tables → Settle</b>.
     </p>
-    <?php if (!$qrEnabled): ?>
-      <p class="admin-tables-warning">
-        Before turning this on, update the Privacy Notice to cover table orders (a diner’s name and a cookie
-        that recognises their phone) and have it reviewed. See <code>docs/qr-ordering-privacy-draft.md</code>.
-      </p>
-    <?php endif; ?>
   </div>
   <form method="post">
     <input type="hidden" name="csrf_token" value="<?= h($csrf) ?>">

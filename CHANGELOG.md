@@ -1,5 +1,9 @@
 # Rice Mo’To UI changelog
 
+## Privacy Notice and Terms cover table orders (2026-12-15)
+
+**Reviewed by counsel; version 2026-12-15.** The Privacy Notice now covers QR table orders: the name and table recorded, the cookie that recognises the diner's phone for 12 hours (only a hashed copy is saved), who on the team sees table orders, and how a diner without an account can ask for their information. The Terms add *Ordering from your table*: staff check a phone's first order, and the table's bill is paid at the counter. Customers accept the new versions at their next checkout or table order. QR table ordering can now be turned on in **Admin → Tables**.
+
 ## QR table ordering, auto-print and sold-out add-ons (2026-12-15)
 
 **QR table ordering (off until you turn it on).** Diners can scan a QR code on their table, enter their name and order from their phone. They pay at the counter when they leave.

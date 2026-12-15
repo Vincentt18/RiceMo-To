@@ -16,7 +16,7 @@ require __DIR__ . '/../src/includes/head.php';
     <header>
       <p class="legal-eyebrow">Ordering with Rice Mo’To</p>
       <h1>Terms</h1>
-      <p class="legal-version">Version <?= h(TERMS_VERSION) ?> · Updated December 13, 2026</p>
+      <p class="legal-version">Version <?= h(TERMS_VERSION) ?> · Updated December 15, 2026</p>
     </header>
 
     <section>
@@ -48,6 +48,11 @@ require __DIR__ . '/../src/includes/head.php';
         <li>Please be available at your address and reachable by phone. The rider takes a photo when handing over your order, as proof of delivery.</li>
         <li>For pickup and dine-in, collect your order at the store once it is ready.</li>
       </ul>
+    </section>
+
+    <section>
+      <h2>Ordering from your table</h2>
+      <p>You can order by scanning the QR code on your table while you are dining with us. Your first order from a phone is checked by our staff before it goes to the kitchen. Table orders are added to your table’s bill, which is paid at the counter before you leave. Please use a table’s QR code only while you are seated at that table; we may cancel orders that look mistaken or misused.</p>
     </section>
 
     <section>
