@@ -245,6 +245,43 @@ test('a diner orders from a table QR page, the kitchen accepts it and the counte
   await staffContext.close();
 });
 
+test('a cook cooks an order on the kitchen board but leaves handing it over to the counter', async ({ browser }) => {
+  // The counter takes a walk-in sale.
+  const counterContext = await browser.newContext();
+  const counter = await counterContext.newPage();
+  await signIn(counter, 'staff');
+  await counter.goto(url('/staff/pos.php'));
+  await counter.locator('[data-pos-item]').first().click();
+  await counter.locator('#cash-received').fill('1000');
+  await counter.locator('[data-pos-submit]').click();
+  await expect(counter.locator('[data-pos-message]')).toContainText('sent to the kitchen');
+  const orderNumber = (await counter.locator('[data-pos-message]').textContent()).match(/RM\w+/)[0];
+
+  // The cook: no walk-in sales or slips; accept, prepare, mark ready, then it's the counter's turn.
+  const cookContext = await browser.newContext();
+  const cook = await cookContext.newPage();
+  const problems = watchForPageErrors(cook);
+  await signIn(cook, 'cook');
+  await cook.goto(url('/staff/kitchen-board.php'));
+  await expect(cook.locator('.admin-walkin-button')).toHaveCount(0);
+  await expect(cook.locator('[data-sold-out-open]')).toBeVisible();
+  const card = cook.locator('article.kitchen-order-card').filter({ has: cook.locator('.kitchen-order-number', { hasText: orderNumber }) });
+  await expect(card.locator('[data-print-copy="slip"]')).toHaveCount(0);
+  await expect(card.locator('[data-print-copy="kitchen"]')).toBeVisible();
+  await card.locator('[data-next="confirmed"]').click();
+  await card.locator('[data-next="preparing"]').click();
+  await card.locator('[data-next="ready"]').click();
+  await expect(card).toContainText('The counter hands this order over.');
+  await expect(card.locator('[data-next="completed"]')).toHaveCount(0);
+
+  const pos = await cook.goto(url('/staff/pos.php'));
+  expect(pos.status()).toBe(403);
+  await expect(cook.getByText('Only a cashier or the owner can do this.')).toBeVisible();
+  expect(problems).toEqual([]);
+  await counterContext.close();
+  await cookContext.close();
+});
+
 // Every main page loads without script errors or CSP blocks (the CSP is strict: a new script,
 // style or font from another site breaks a page silently unless it is allowed).
 const pages = [

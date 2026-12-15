@@ -4,6 +4,9 @@ require_once __DIR__ . '/../../../src/includes/bootstrap.php';
 
 // POST: place an order from checkout or the counter. The work is in OrderService::place().
 $user = api_post_endpoint(['customer', 'staff', 'admin']);
+if ($user['role'] !== 'customer') {
+    require_api_ability($user, StaffAccess::COUNTER); // a counter sale: not for cooks
+}
 $pdo = db();
 try {
     $retryAfter = (new PublicApiRateLimiter($pdo))->consume('order-create', client_ip(), 20);

@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../src/includes/bootstrap.php';
 //   &paper=58|80    paper width; otherwise this device's saved choice (cookie), else 80
 // The POS prints it through a hidden frame (assets/js/print-order.js, printBill()).
 $user = require_role(['staff', 'admin']);
+require_staff_ability($user, StaffAccess::COUNTER);
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 

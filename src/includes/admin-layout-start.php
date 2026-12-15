@@ -54,7 +54,7 @@ require __DIR__ . '/admin-head.php';
               <a class="admin-notification-footer" href="/staff/kitchen-board.php">Open kitchen board</a>
             </div>
           </details>
-          <a class="admin-walkin-button" href="/staff/pos.php"><span aria-hidden="true">＋</span> Walk-in order</a>
+          <?php if (StaffAccess::can((array)($adminUser ?? []), StaffAccess::COUNTER)): ?><a class="admin-walkin-button" href="/staff/pos.php"><span aria-hidden="true">＋</span> Walk-in order</a><?php endif; ?>
           <details class="admin-profile-menu">
             <summary>
               <span class="admin-user-avatar" aria-hidden="true"><?= h(strtoupper(substr((string)($adminUser['name'] ?? 'U'), 0, 1))) ?></span>

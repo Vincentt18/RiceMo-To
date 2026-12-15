@@ -11,6 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
 }
 
 $user = api_post_endpoint(['staff', 'admin']);
+require_api_ability($user, StaffAccess::KITCHEN); // cooks (and kitchen-and-counter staff), not cashiers
 $data = read_json();
 $itemId = filter_var($data['item_id'] ?? null, FILTER_VALIDATE_INT);
 $soldOut = $data['sold_out'] ?? null;

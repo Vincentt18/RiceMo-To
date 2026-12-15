@@ -1,5 +1,14 @@
 # Rice Mo’To UI changelog
 
+## Cashier and cook roles (2026-12-15)
+
+**For the owner.** On **Admin → Team**, a team member can now be a **Cashier** or a **Cook**, as well as *Staff* (kitchen and counter, as before), *Rider* or *Admin*. Existing staff accounts keep doing everything until you change them.
+- **Cooks** run the kitchen: accept new orders, *Start preparing*, *Mark ready*, mark dishes and add-ons sold out, and print kitchen tickets. They can't take sales, settle table bills, print customer slips, complete, dispatch or cancel orders. Where it's the counter's turn, their board says *The counter hands this order over.*
+- **Cashiers** run the counter: the POS, *Open tables* and settling bills, order slips and bills, accepting new orders, *Complete order*, *Dispatch*, rider reassignment and cancelling. They don't move orders through cooking or mark dishes sold out.
+- Each person's kitchen board shows only the buttons they can use, and the server refuses the rest. A cook doesn't see *Walk-in order*. Opening the POS anyway shows *Only a cashier or the owner can do this.*
+- The sidebar shows each person's position (*Cook*, *Cashier*). The Team page can filter by Cashier or Cook, or show *All staff*.
+- Run the new migration `20261215_add_staff_position.sql` on the live database.
+
 ## Privacy Notice and Terms cover table orders (2026-12-15)
 
 **Reviewed by counsel; version 2026-12-15.** The Privacy Notice now covers QR table orders: the name and table recorded, the cookie that recognises the diner's phone for 12 hours (only a hashed copy is saved), who on the team sees table orders, and how a diner without an account can ask for their information. The Terms add *Ordering from your table*: staff check a phone's first order, and the table's bill is paid at the counter. Customers accept the new versions at their next checkout or table order. QR table ordering can now be turned on in **Admin → Tables**.

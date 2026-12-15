@@ -111,25 +111,29 @@ function current_user(bool $touchActivity = true): ?array
 }
 
 /**
- * The signed-in account, fresh from the database. must_change_password is read too; until the
- * installer has added that column (older databases), it counts as 0 so sign-in keeps working.
+ * The signed-in account, fresh from the database, with must_change_password and staff_position
+ * (StaffAccess). On an older database still missing one of those columns, a missing
+ * must_change_password counts as 0 and a missing staff_position as 'all', so sign-in keeps working
+ * until the migration runs.
  */
 function fetch_session_account(int $userId): array|false
 {
-    static $hasPasswordFlag = true;
-    if ($hasPasswordFlag) {
+    static $columnSets = [
+        'must_change_password,staff_position',
+        "must_change_password,'all' AS staff_position",
+        "0 AS must_change_password,'all' AS staff_position",
+    ];
+    while ($columnSets) {
         try {
-            $stmt = db()->prepare('SELECT id,name,email,phone,role,is_active,auth_version,must_change_password FROM users WHERE id=?');
+            $stmt = db()->prepare('SELECT id,name,email,phone,role,is_active,auth_version,' . $columnSets[0] . ' FROM users WHERE id=?');
             $stmt->execute([$userId]);
             return $stmt->fetch();
         } catch (PDOException $e) {
-            if ($e->getCode() !== '42S22') throw $e; // only "unknown column"
-            $hasPasswordFlag = false;
+            if ($e->getCode() !== '42S22' || count($columnSets) === 1) throw $e; // only "unknown column"
+            array_shift($columnSets);
         }
     }
-    $stmt = db()->prepare('SELECT id,name,email,phone,role,is_active,auth_version,0 AS must_change_password FROM users WHERE id=?');
-    $stmt->execute([$userId]);
-    return $stmt->fetch();
+    return false;
 }
 
 /** True while a team member is still on the temporary password an admin gave them. */
@@ -224,6 +228,33 @@ function require_api_role(array $roles, bool $touchActivity = true): array
     return $user;
 }
 
+/**
+ * A page only some staff positions may use (StaffAccess): staff without $ability see the "no
+ * access" page with a reason. Call after require_role().
+ * @param array<string, mixed> $user
+ */
+function require_staff_ability(array $user, string $ability): void
+{
+    if (StaffAccess::can($user, $ability)) {
+        return;
+    }
+    http_response_code(403);
+    $forbiddenUser = $user;
+    $forbiddenReason = StaffAccess::refusal($ability);
+    require __DIR__ . '/../includes/forbidden-page.php';
+    exit;
+}
+
+/**
+ * The API version of require_staff_ability(): 403 {"error"} for staff without $ability.
+ * @param array<string, mixed> $user
+ */
+function require_api_ability(array $user, string $ability): void
+{
+    if (!StaffAccess::can($user, $ability)) {
+        json_response(['error' => StaffAccess::refusal($ability)], 403);
+    }
+}
 function verify_csrf(): void
 {
     $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');

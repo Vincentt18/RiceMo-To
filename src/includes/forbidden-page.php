@@ -1,6 +1,7 @@
 <?php
 // Shown (with HTTP 403) when a signed-in person opens a page their role can't use,
-// e.g. a rider opening an admin page. Expects $forbiddenUser.
+// e.g. a rider opening an admin page. Expects $forbiddenUser; $forbiddenReason (optional) replaces
+// the generic explanation, e.g. a cook opening the POS (require_staff_ability).
 $forbiddenRole = (string)($forbiddenUser['role'] ?? '');
 $forbiddenHome = match ($forbiddenRole) {
     'admin' => ['/admin/dashboard.php', 'Go to the dashboard'],
@@ -8,7 +9,8 @@ $forbiddenHome = match ($forbiddenRole) {
     'rider' => ['/rider/deliveries.php', 'Go to your deliveries'],
     default => ['/index.php', 'Go to the home page'],
 };
-$forbiddenRoleLabel = ['admin' => 'Admin', 'staff' => 'Staff', 'rider' => 'Rider', 'customer' => 'Customer'][$forbiddenRole] ?? 'User';
+$forbiddenRoleLabel = $forbiddenRole === 'staff' ? StaffAccess::label((array)($forbiddenUser ?? [])) : (['admin' => 'Admin', 'rider' => 'Rider', 'customer' => 'Customer'][$forbiddenRole] ?? 'User');
+$forbiddenReason = $forbiddenReason ?? null;
 ?>
 <!doctype html>
 <html lang="en">
@@ -41,7 +43,7 @@ $forbiddenRoleLabel = ['admin' => 'Admin', 'staff' => 'Staff', 'rider' => 'Rider
     <img src="/assets/images/rice-moto-seal.png" alt="">
     <p class="eyebrow">No access</p>
     <h1>This page isn’t available for your account</h1>
-    <p>You’re signed in as <b><?= h((string)($forbiddenUser['name'] ?? '')) ?></b> (<?= h($forbiddenRoleLabel) ?>). This page needs a different role.</p>
+    <p>You’re signed in as <b><?= h((string)($forbiddenUser['name'] ?? '')) ?></b> (<?= h($forbiddenRoleLabel) ?>). <?= $forbiddenReason !== null ? h($forbiddenReason) : 'This page needs a different role.' ?></p>
     <p>If you’re the owner, sign out and sign in with your admin account.</p>
     <div class="actions">
       <a href="<?= h($forbiddenHome[0]) ?>"><?= h($forbiddenHome[1]) ?></a>

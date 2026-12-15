@@ -43,6 +43,10 @@ function init(config, columns) {
   let lastLoadedAt = 0;
   let lastReminderAt = 0;
   let riders = config.riders || [];
+  // Staff positions (StaffAccess): a cook doesn't hand orders over or take money; a cashier doesn't
+  // cook. The server refuses those steps too; the board just doesn't offer them.
+  const can = { counter: true, kitchen: true, ...(config.can || {}) };
+  const stepAbility = { preparing: 'kitchen', ready: 'kitchen', completed: 'counter', out_for_delivery: 'counter' };
   // Sold-out dishes: the toolbar count follows changes made on other devices, about once a minute.
   const soldOutPanel = createSoldOutPanel({ csrf: config.csrf });
   const autoPrint = createAutoPrint({ csrf: config.csrf, button: document.querySelector('[data-kitchen-autoprint]') });
@@ -139,6 +143,9 @@ function init(config, columns) {
   }
 
   function actionFor(order) {
+    if (order.status === 'out_for_delivery' && !can.counter) {
+      return `<p class="kitchen-dispatch-note">With ${order.rider_name ? esc(order.rider_name) : 'no rider'} · awaiting proof of delivery</p>`;
+    }
     if (order.status === 'out_for_delivery') {
       // Hand the delivery to someone else (for example, the rider's bike broke down).
       return `<p class="kitchen-dispatch-note">With ${order.rider_name ? esc(order.rider_name) : 'no rider'} · awaiting proof of delivery</p>
@@ -150,6 +157,9 @@ function init(config, columns) {
     }
     const next = { pending: 'confirmed', confirmed: 'preparing', preparing: 'ready', ready: order.order_type === 'delivery' ? 'out_for_delivery' : 'completed' }[order.status];
     if (!next) return '';
+    if (stepAbility[next] && !can[stepAbility[next]]) {
+      return `<p class="kitchen-dispatch-note">${stepAbility[next] === 'kitchen' ? 'The kitchen moves this order on.' : 'The counter hands this order over.'}</p>`;
+    }
     const label = { confirmed: 'Start', preparing: 'Start preparing', ready: 'Mark ready', out_for_delivery: 'Dispatch', completed: 'Complete order' }[next];
     const riderPick = next === 'out_for_delivery'
       ? `<label class="kitchen-rider-select">Assign rider<select data-rider-for="${order.id}" aria-label="Assign rider for order ${esc(order.order_number)}">${riderOptions()}</select></label>` : '';
@@ -192,7 +202,7 @@ function init(config, columns) {
       <div class="kitchen-order-controls">${actionFor(order)}</div>
       <div class="kitchen-print-actions">
         <button type="button" class="kitchen-print-button" data-print-order="${esc(order.order_number)}" data-print-copy="kitchen" aria-label="Print kitchen ticket for order ${esc(order.order_number)}">Print ticket</button>
-        <button type="button" class="kitchen-print-button" data-print-order="${esc(order.order_number)}" data-print-copy="slip" aria-label="Print order slip for order ${esc(order.order_number)}">Print slip</button>
+        ${can.counter ? `<button type="button" class="kitchen-print-button" data-print-order="${esc(order.order_number)}" data-print-copy="slip" aria-label="Print order slip for order ${esc(order.order_number)}">Print slip</button>` : ''}
       </div>
     </article>`;
   }

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../src/includes/bootstrap.php';
 $user = require_role(['staff','admin']);
+require_staff_ability($user, StaffAccess::COUNTER); // cashiers (and kitchen-and-counter staff), not cooks
 $items = (new MenuRepository(db()))->availableForSale();
 $store = db()->query('SELECT latitude,longitude,base_delivery_fee,per_km_rate,max_delivery_km FROM store_settings WHERE id=1')->fetch();
 $useMap = true;

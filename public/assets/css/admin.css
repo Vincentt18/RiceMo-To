@@ -1639,6 +1639,8 @@
 
 .admin-badge.is-low,
 .admin-badge.is-staff,
+.admin-badge.is-cashier,
+.admin-badge.is-cook,
 .admin-badge.is-rider {
   color: #704300;
   background: #f8edda;

@@ -69,7 +69,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     </div>
     <form method="get" action="/admin/users.php" class="admin-filter-bar" role="search" data-team-filter-form>
       <label class="admin-search-field">Search accounts<input type="search" name="q" value="<?= h($teamSearch) ?>" maxlength="100" data-team-search placeholder="Name, email, or phone"></label>
-      <label class="admin-filter-field">Role<select name="role" data-team-role-filter><?php foreach (['all'=>'All roles','admin'=>'Admin','staff'=>'Staff','rider'=>'Rider','customer'=>'Customer'] as $value=>$label): ?><option value="<?= h($value) ?>" <?= $teamRole === $value ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
+      <label class="admin-filter-field">Role<select name="role" data-team-role-filter><?php foreach (['all'=>'All roles','admin'=>'Admin','staff'=>'All staff','cashier'=>'Cashier','cook'=>'Cook','rider'=>'Rider','customer'=>'Customer'] as $value=>$label): ?><option value="<?= h($value) ?>" <?= $teamRole === $value ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
       <button class="admin-outline-button admin-team-search-button" type="submit">Search</button>
     </form>
   </div>
@@ -78,7 +78,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
       <thead><tr><th scope="col">Account</th><th scope="col">Phone</th><th scope="col">Role</th><th scope="col">Account status</th></tr></thead>
       <tbody>
         <?php foreach ($users as $account): ?>
-          <tr data-team-row data-name="<?= h(mb_strtolower($account['name'] . ' ' . $account['email'] . ' ' . ($account['phone'] ?? ''))) ?>" data-role="<?= h($account['role']) ?>">
+          <tr data-team-row data-name="<?= h(mb_strtolower($account['name'] . ' ' . $account['email'] . ' ' . ($account['phone'] ?? ''))) ?>" data-role="<?= h($account['access']) ?>">
             <td data-label="Account"><div class="admin-account-cell"><span class="admin-user-avatar" aria-hidden="true"><?= h(strtoupper(substr((string)$account['name'], 0, 1))) ?></span><span><b data-account-name><?= h($account['name']) ?></b><small><?= h($account['email']) ?></small>
               <?php if (isset(TeamAccountService::ROLES[$account['role']]) && (int)$account['id'] !== (int)$current['id']): ?>
                 <form method="post" class="team-reset-form">
@@ -91,13 +91,13 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
             </span></div></td>
             <td data-label="Phone"><?= h($account['phone'] ?? '—') ?></td>
             <td data-label="Role">
-              <form method="post" id="user-form-<?= (int)$account['id'] ?>" class="admin-team-form" data-user-form data-original-role="<?= h($account['role']) ?>" data-original-active="<?= (int)$account['is_active'] ?>">
+              <form method="post" id="user-form-<?= (int)$account['id'] ?>" class="admin-team-form" data-user-form data-original-role="<?= h($account['access']) ?>" data-original-active="<?= (int)$account['is_active'] ?>">
                 <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
                 <input type="hidden" name="id" value="<?= (int)$account['id'] ?>">
-                <span class="admin-badge is-<?= h($account['role']) ?>" data-user-role-badge><?= h(ucfirst($account['role'])) ?></span>
+                <span class="admin-badge is-<?= h($account['access']) ?>" data-user-role-badge><?= h(TeamAccountService::LABELS[$account['access']] ?? ucfirst($account['access'])) ?></span>
                 <label class="sr-only" for="user-role-<?= (int)$account['id'] ?>">Change role for <?= h($account['name']) ?></label>
                 <select id="user-role-<?= (int)$account['id'] ?>" name="role" data-user-role>
-                  <?php foreach (['customer','staff','rider','admin'] as $role): ?><option value="<?= h($role) ?>" <?= $account['role'] === $role ? 'selected' : '' ?>><?= h(ucfirst($role)) ?></option><?php endforeach; ?>
+                  <?php foreach (TeamAccountService::LABELS as $role => $roleLabel): ?><option value="<?= h($role) ?>" <?= $account['access'] === $role ? 'selected' : '' ?>><?= h($roleLabel) ?></option><?php endforeach; ?>
                 </select>
                 <noscript><button class="admin-outline-button" type="submit">Save role</button></noscript>
               </form>
@@ -139,7 +139,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
         <select id="team-add-role" name="role" data-team-add-role>
           <?php foreach (TeamAccountService::ROLES as $value => $label): ?><option value="<?= h($value) ?>" <?= $addForm['role'] === $value ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?>
         </select>
-        <small class="admin-field-hint">Staff use the kitchen board, riders the delivery app, admins everything.</small>
+        <small class="admin-field-hint">Cashiers run the counter (sales, table bills, handing orders over, cancelling). Cooks run the kitchen (accepting and cooking orders, sold out). Staff do both. Riders use the delivery app, admins everything.</small>
       </div>
     </div>
     <p class="admin-field-hint">You’ll see a temporary password once. They choose their own password when they first sign in.</p>

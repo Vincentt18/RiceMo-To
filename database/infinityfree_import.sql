@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-15 03:04).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-15 12:04).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(32) NULL,
   password_hash VARCHAR(255) NULL,
   role ENUM('customer','staff','rider','admin') NOT NULL DEFAULT 'customer',
+  staff_position ENUM('all','cashier','cook') NOT NULL DEFAULT 'all',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   rider_online TINYINT(1) NOT NULL DEFAULT 1,
   rider_break_until DATETIME NULL,

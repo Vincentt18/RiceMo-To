@@ -30,6 +30,6 @@ $adminSidebarItems = $adminRole === 'admin'
   </nav>
   <div class="admin-sidebar-foot">
     <span class="admin-user-avatar" aria-hidden="true"><?= h(strtoupper(substr((string)($adminUser['name'] ?? 'U'), 0, 1))) ?></span>
-    <span><b><?= h($adminUser['name'] ?? '') ?></b><small><?= h(ucfirst($adminRole)) ?></small></span>
+    <span><b><?= h($adminUser['name'] ?? '') ?></b><small><?= h(StaffAccess::label((array)($adminUser ?? []))) ?></small></span>
   </div>
 </aside>

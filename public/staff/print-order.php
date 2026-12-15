@@ -15,6 +15,9 @@ header('X-Robots-Tag: noindex, nofollow');
 
 $orderNumber = strtoupper(trim((string)($_GET['order'] ?? '')));
 $copy = ($_GET['copy'] ?? 'kitchen') === 'slip' ? 'slip' : 'kitchen';
+if ($copy === 'slip') {
+    require_staff_ability($user, StaffAccess::COUNTER); // the customer's copy, with prices: the counter's job
+}
 $paper = OrderPrintService::paperWidth($_GET['paper'] ?? null, $_COOKIE[OrderPrintService::PAPER_COOKIE] ?? null);
 if (isset($_GET['paper']) && $paper === $_GET['paper']) {
     // Remember the paper width on this device (the kitchen board and POS also set it).

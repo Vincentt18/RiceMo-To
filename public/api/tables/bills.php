@@ -8,5 +8,5 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET');
     json_response(['error' => 'Method not allowed'], 405);
 }
-require_api_role(['staff', 'admin']);
+require_api_ability(require_api_role(['staff', 'admin']), StaffAccess::COUNTER);
 api_respond(static fn (): array => ['bills' => (new TableService(db()))->openBills()], 'Could not load the table bills');

@@ -8,6 +8,7 @@ CREATE TABLE users (
   phone VARCHAR(32) NULL,
   password_hash VARCHAR(255) NULL,
   role ENUM('customer','staff','rider','admin') NOT NULL DEFAULT 'customer',
+  staff_position ENUM('all','cashier','cook') NOT NULL DEFAULT 'all',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   rider_online TINYINT(1) NOT NULL DEFAULT 1,
   rider_break_until DATETIME NULL,
