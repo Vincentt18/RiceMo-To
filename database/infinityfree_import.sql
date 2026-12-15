@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-14 20:00).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-15 03:04).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS store_settings (
   id TINYINT UNSIGNED PRIMARY KEY DEFAULT 1,
   store_name VARCHAR(120) NOT NULL DEFAULT 'Rice Mo’To',
   is_open TINYINT(1) NOT NULL DEFAULT 1,
+  qr_ordering_enabled TINYINT(1) NOT NULL DEFAULT 0,
   address VARCHAR(255) NOT NULL DEFAULT 'Manila, Philippines',
   contact_phone VARCHAR(32) NOT NULL DEFAULT '0917 000 0000',
   contact_email VARCHAR(190) NOT NULL DEFAULT 'ricemoto.store@gmail.com',
@@ -105,7 +106,8 @@ CREATE TABLE IF NOT EXISTS addons (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL UNIQUE,
   price DECIMAL(10,2) NOT NULL,
-  is_available TINYINT(1) NOT NULL DEFAULT 1
+  is_available TINYINT(1) NOT NULL DEFAULT 1,
+  sold_out_until DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS ingredients (
@@ -148,12 +150,33 @@ CREATE TABLE IF NOT EXISTS promos (
   ends_at DATETIME NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS dining_tables (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  label VARCHAR(40) NOT NULL UNIQUE,
+  code CHAR(32) NOT NULL UNIQUE,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS table_sessions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  table_id INT UNSIGNED NOT NULL,
+  opened_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  closed_at DATETIME NULL,
+  closed_by BIGINT UNSIGNED NULL,
+  CONSTRAINT fk_table_session_table FOREIGN KEY (table_id) REFERENCES dining_tables(id),
+  CONSTRAINT fk_table_session_closer FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_table_sessions_open (table_id, closed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS orders (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   order_number VARCHAR(24) NOT NULL UNIQUE,
   user_id BIGINT UNSIGNED NULL,
   created_by BIGINT UNSIGNED NULL,
   rider_id BIGINT UNSIGNED NULL,
+  table_session_id BIGINT UNSIGNED NULL,
+  guest_token_hash CHAR(64) NULL,
   order_type ENUM('delivery','takeout','dine_in') NOT NULL,
   status ENUM('pending','confirmed','preparing','ready','out_for_delivery','completed','cancelled') NOT NULL DEFAULT 'pending',
   payment_method ENUM('cod','sandbox','online') NOT NULL DEFAULT 'cod',
@@ -175,12 +198,15 @@ CREATE TABLE IF NOT EXISTS orders (
   delivery_route_json TEXT NULL,
   notes VARCHAR(500) NULL,
   confirmed_at DATETIME NULL,
+  kitchen_ticket_printed_at DATETIME NULL,
   completed_at DATETIME NULL,
   cancelled_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_order_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_order_rider FOREIGN KEY (rider_id) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_order_table_session FOREIGN KEY (table_session_id) REFERENCES table_sessions(id) ON DELETE SET NULL,
+  INDEX idx_orders_table_session (table_session_id),
   INDEX idx_orders_status_created (status, created_at),
   INDEX idx_orders_user_created (user_id, created_at),
   INDEX idx_orders_promo_user (promo_code, user_id),

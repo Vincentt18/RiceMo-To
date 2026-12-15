@@ -813,6 +813,11 @@
   gap: 0.65rem;
 }
 
+.kitchen-view-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* Sound is off until someone taps the board (browser rule): ask for that tap. */
 .kitchen-view-controls > .is-sound-blocked {
   border-color: #b45309;
@@ -3935,4 +3940,125 @@
   background: #fdf3f2;
   font-size: 0.74rem;
   font-weight: 750;
+}
+
+.admin-menu-sold-out-inline {
+  color: var(--admin-danger);
+  font-weight: 750;
+}
+
+/* Admin → Tables (QR table ordering) */
+.admin-tables-card {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+}
+
+.admin-tables-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-tables-warning {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fde68a;
+  border-radius: 0.75rem;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.admin-tables-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.admin-tables-add .form-field {
+  flex: 1 1 14rem;
+  margin-bottom: 0;
+}
+
+.admin-tables-rename {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-tables-rename input {
+  width: 9rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.6rem;
+  font: inherit;
+}
+
+/* Quick POS → Open tables */
+.pos-tables {
+  margin-bottom: 1.5rem;
+}
+
+.pos-table-bill {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.pos-table-bill header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.pos-table-bill ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.pos-table-bill li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+
+.pos-table-waiting {
+  color: #b45309;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pos-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pos-table-actions input {
+  width: 8rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.6rem;
+  font: inherit;
+}
+
+/* Kitchen card: the table a QR order goes to */
+.kitchen-table-badge {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 99px;
+  background: #18181b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
 }

@@ -67,4 +67,31 @@ final class OrderPrintTest extends ApiTestCase
         $this->assertStatus(200, $this->changeStatus($kitchen, $order, 'cancelled'));
         self::assertStringContainsString('CANCELLED', $kitchen->get(self::PAGE . '?order=' . $order['order_number'])->body);
     }
+
+    public function testAutoPrintHandsEachConfirmedTicketToOneDevice(): void
+    {
+        $claim = '/api/kitchen/print-claim.php';
+        $tabletA = $this->signedIn('staff');
+        $tabletB = $this->signedIn('staff');
+        $order = $this->placedOrder($this->signedIn('customer'), [['tapsilog-supreme', 1]]);
+        $id = (int)$order['id'];
+
+        // Not yet confirmed: nothing to print.
+        self::assertSame(['claimed' => false], $tabletA->postJson($claim, ['order_id' => $id])->json());
+
+        $this->assertStatus(200, $this->changeStatus($tabletA, $order, 'confirmed'));
+        $listed = array_column($tabletA->get('/api/orders/list.php')->json()['orders'], null, 'id');
+        self::assertNotNull($listed[$id]['confirmed_at']);
+        self::assertNull($listed[$id]['kitchen_ticket_printed_at']);
+
+        self::assertSame(['claimed' => true, 'order_number' => $order['order_number']], $tabletA->postJson($claim, ['order_id' => $id])->json());
+        self::assertSame(['claimed' => false], $tabletB->postJson($claim, ['order_id' => $id])->json(), 'The second device does not print it');
+        self::assertSame(['claimed' => false], $tabletA->postJson($claim, ['order_id' => $id])->json(), 'Nor the first one again');
+
+        // Printing failed: the ticket is given back and can be claimed again.
+        $this->assertStatus(200, $tabletA->postJson($claim, ['order_id' => $id, 'release' => true]));
+        self::assertSame(['claimed' => true, 'order_number' => $order['order_number']], $tabletB->postJson($claim, ['order_id' => $id])->json());
+
+        $this->assertError(422, 'Choose an order', $tabletA->postJson($claim, ['order_id' => 'x']));
+    }
 }

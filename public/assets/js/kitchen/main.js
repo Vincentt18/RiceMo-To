@@ -11,11 +11,13 @@
 //
 // Sold out (sold-out.js): the "Sold out" button opens a list of dishes to mark sold out or back on sale.
 // Printing: each card has Print ticket / Print slip (assets/js/print-order.js, loaded by the page).
+// Auto-print (auto-print.js): prints each newly confirmed order's ticket on devices that turned it on.
 import { escapeHtml as esc } from '../shared/html.js';
 import { parseServerDate } from '../shared/format.js';
 import { postJson, getJson } from '../shared/api.js';
 import { createAlertSound } from '../shared/alert-sound.js';
 import { createSoldOutPanel } from './sold-out.js';
+import { createAutoPrint } from './auto-print.js';
 
 const REFRESH_MS = 20000;
 const HIDDEN_REFRESH_MS = 60000;
@@ -43,6 +45,7 @@ function init(config, columns) {
   let riders = config.riders || [];
   // Sold-out dishes: the toolbar count follows changes made on other devices, about once a minute.
   const soldOutPanel = createSoldOutPanel({ csrf: config.csrf });
+  const autoPrint = createAutoPrint({ csrf: config.csrf, button: document.querySelector('[data-kitchen-autoprint]') });
   let soldOutCheckedAt = Date.now();
 
   // ---- Sound ----
@@ -155,6 +158,8 @@ function init(config, columns) {
 
   // "CASH", "ONLINE · PAID" or "ONLINE · AWAITING PAYMENT" (online orders can't be confirmed until paid).
   function paymentText(order) {
+    // A QR table order is paid with the rest of the table's bill at the counter.
+    if (order.table_label && order.payment_status !== 'paid') return 'TABLE BILL · PAY AT COUNTER';
     if (order.payment_method === 'cod') return order.payment_status === 'paid' ? 'CASH · PAID' : 'CASH';
     if (order.payment_method === 'online') return order.payment_status === 'paid' ? 'ONLINE · PAID' : order.payment_status === 'refunded' ? 'ONLINE · REFUNDED' : 'ONLINE · AWAITING PAYMENT';
     return String(order.payment_method || '').toUpperCase();
@@ -177,7 +182,7 @@ function init(config, columns) {
     return `<article class="kitchen-order-card ${waitClass}${arrivalClass}" data-order-card="${order.id}">
       <header class="kitchen-order-card-head">
         <div><p class="kitchen-order-number">${esc(order.order_number)}</p><h3>${esc(order.customer_name || 'Guest')}</h3></div>
-        <span class="kitchen-order-type">${esc(orderTypeLabel(order.order_type))}</span>
+        ${order.table_label ? `<span class="kitchen-order-type kitchen-table-badge">Table ${esc(order.table_label)}</span>` : `<span class="kitchen-order-type">${esc(orderTypeLabel(order.order_type))}</span>`}
       </header>
       <p class="kitchen-order-meta"><time>${orderTime(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time><span>·</span><span class="kitchen-order-timer" data-order-timer data-created-at="${esc(order.created_at)}" aria-label="Order wait time">${elapsedLabel(order.created_at)}</span></p>
       <ul class="kitchen-order-items">${items || '<li>Items unavailable</li>'}</ul>
@@ -210,6 +215,7 @@ function init(config, columns) {
       if (!Array.isArray(data.orders)) throw new Error('The orders response was invalid.');
       lastLoadedAt = Date.now();
       updateAlerts(data.orders);
+      autoPrint.handle(data.orders, data.server_time);
       if (Array.isArray(data.riders)) riders = data.riders;
       // Keep any rider already picked in a dropdown, as long as that rider is still online.
       const pickedRiders = new Map([...document.querySelectorAll('[data-rider-for]')]

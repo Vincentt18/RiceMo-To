@@ -139,13 +139,119 @@ test('the counter prints an order slip and the kitchen prints a ticket', async (
   expect(problems).toEqual([]);
 });
 
+test('with auto-print on, confirming an order prints its kitchen ticket once', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => { window.top.printed = [...(window.top.printed || []), document.title]; };
+  });
+  const problems = watchForPageErrors(page);
+  await signIn(page, 'staff');
+
+  // A counter sale waits in New.
+  await page.goto(url('/staff/pos.php'));
+  await page.locator('[data-pos-item]').first().click();
+  await page.locator('#cash-received').fill('1000');
+  await page.locator('[data-pos-submit]').click();
+  await expect(page.locator('[data-pos-message]')).toContainText('sent to the kitchen');
+  const orderNumber = (await page.locator('[data-pos-message]').textContent()).match(/RM\w+/)[0];
+
+  await page.goto(url('/staff/kitchen-board.php'));
+  const autoPrint = page.locator('[data-kitchen-autoprint]');
+  await expect(autoPrint).toHaveText('Auto-print: off');
+  await autoPrint.click();
+  await expect(autoPrint).toHaveText('Auto-print: on');
+
+  const card = page.locator('article.kitchen-order-card').filter({ has: page.locator('.kitchen-order-number', { hasText: orderNumber }) });
+  await card.locator('[data-next="confirmed"]').click();
+  await expect.poll(() => page.evaluate(() => window.printed)).toEqual([`Kitchen ticket ${orderNumber} — Rice Mo’To`]);
+
+  // Still on after a reload, and the ticket is not printed again.
+  await page.reload();
+  await expect(autoPrint).toHaveText('Auto-print: on');
+  await expect(page.locator('[data-kitchen-updated]')).toContainText('Updated');
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.printed)).toBeUndefined();
+  expect(problems).toEqual([]);
+});
+
+test('a diner orders from a table QR page, the kitchen accepts it and the counter settles the bill', async ({ browser }) => {
+  const label = `E2E ${Date.now() % 100000}`;
+
+  // Admin: add a table and turn QR ordering on.
+  const adminContext = await browser.newContext();
+  const admin = await adminContext.newPage();
+  const adminProblems = watchForPageErrors(admin);
+  await signIn(admin, 'admin');
+  await admin.goto(url('/admin/tables.php'));
+  await admin.locator('#table-label').fill(label);
+  await admin.getByRole('button', { name: 'Add table' }).click();
+  await expect(admin.locator('.admin-flash')).toContainText(`Table ${label} added`);
+  const turnOn = admin.getByRole('button', { name: 'Turn QR ordering on' });
+  if (await turnOn.count()) {
+    await turnOn.click();
+    await expect(admin.locator('.admin-flash')).toContainText('Table QR ordering is on');
+  }
+  const tablePath = await admin.locator(`[data-table-page-link="${label}"]`).getAttribute('href');
+  expect(adminProblems).toEqual([]);
+
+  // Diner (no account): pick a dish, enter a name, send.
+  const dinerContext = await browser.newContext();
+  const diner = await dinerContext.newPage();
+  const dinerProblems = watchForPageErrors(diner);
+  await diner.goto(url(tablePath));
+  await expect(diner.locator('.table-order-table')).toHaveText(`Table ${label}`);
+  await diner.locator('[data-table-add]').first().click();
+  await diner.locator('[data-table-customize] button[value="add"]').click();
+  await diner.locator('[data-table-cart-open]').click();
+  await diner.locator('#table-name').fill('Table Tester');
+  await diner.locator('#table-legal').check();
+  await diner.locator('[data-table-send]').click();
+  await expect(diner.locator('[data-table-message]')).toContainText('A staff member will check it shortly');
+  const orderNumber = (await diner.locator('[data-table-message]').textContent()).match(/RM\w+/)[0];
+  await expect(diner.locator('[data-table-yours]')).toContainText('Waiting for staff to accept');
+
+  // Kitchen: the order shows its table; accept it.
+  const staffContext = await browser.newContext();
+  const staff = await staffContext.newPage();
+  await staff.addInitScript(() => {
+    window.print = () => { window.top.printed = [...(window.top.printed || []), document.title]; };
+  });
+  const staffProblems = watchForPageErrors(staff);
+  await signIn(staff, 'staff');
+  await staff.goto(url('/staff/kitchen-board.php'));
+  const card = staff.locator('article.kitchen-order-card').filter({ has: staff.locator('.kitchen-order-number', { hasText: orderNumber }) });
+  await expect(card.locator('.kitchen-table-badge')).toHaveText(`Table ${label}`);
+  await card.locator('[data-next="confirmed"]').click();
+  await expect(card.locator('[data-next="preparing"]')).toBeVisible();
+
+  await diner.reload();
+  await expect(diner.locator('[data-table-yours]')).toContainText('Sent to the kitchen');
+
+  // Counter: settle the table's bill in cash and print it.
+  await staff.goto(url('/staff/pos.php'));
+  const bill = staff.locator('.pos-table-bill').filter({ hasText: `Table ${label}` });
+  await expect(bill).toContainText(orderNumber);
+  await bill.locator('[data-bill-cash]').fill('5000');
+  await bill.locator('[data-bill-settle]').click();
+  await expect(bill).toContainText('Paid');
+  await bill.locator('[data-bill-print]').click();
+  await expect.poll(() => staff.evaluate(() => window.printed)).toEqual([`Table bill ${label} — Rice Mo’To`]);
+  await bill.locator('[data-bill-done]').click();
+  await expect(staff.locator('.pos-table-bill').filter({ hasText: `Table ${label}` })).toHaveCount(0);
+
+  expect(dinerProblems).toEqual([]);
+  expect(staffProblems).toEqual([]);
+  await adminContext.close();
+  await dinerContext.close();
+  await staffContext.close();
+});
+
 // Every main page loads without script errors or CSP blocks (the CSP is strict: a new script,
 // style or font from another site breaks a page silently unless it is allowed).
 const pages = [
   { role: null, paths: ['/index.php', '/login.php', '/register.php', '/privacy.php', '/terms.php'] },
   { role: 'customer', paths: ['/customer/checkout.php', '/customer/orders.php', '/profile.php'] },
   { role: 'staff', paths: ['/staff/kitchen-board.php', '/staff/pos.php'] },
-  { role: 'admin', paths: ['/admin/dashboard.php', '/admin/menu.php', '/admin/inventory.php', '/admin/reports.php', '/admin/staff.php', '/admin/users.php', '/admin/settings.php'] },
+  { role: 'admin', paths: ['/admin/dashboard.php', '/admin/menu.php', '/admin/inventory.php', '/admin/reports.php', '/admin/staff.php', '/admin/users.php', '/admin/settings.php', '/admin/tables.php'] },
 ];
 for (const { role, paths } of pages) {
   test(`pages load cleanly ${role ? `for ${role}` : 'when signed out'}`, async ({ page }) => {

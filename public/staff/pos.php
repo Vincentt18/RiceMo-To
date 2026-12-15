@@ -15,6 +15,11 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
 ?>
 <main class="mx-auto max-w-7xl">
   <div class="mb-5 flex justify-end gap-2"><button class="rounded-full border border-zinc-300 px-4 py-2.5 text-sm font-bold" type="button" data-print-paper>Paper: 80 mm</button><a class="rounded-full border border-zinc-300 px-4 py-2.5 text-sm font-bold" href="/staff/kitchen-board.php">Kitchen board</a></div>
+  <section class="pos-tables" aria-labelledby="pos-tables-heading" data-pos-tables hidden>
+    <h2 id="pos-tables-heading" class="mb-3 font-display text-xl font-bold">Open tables</h2>
+    <p class="mb-3 text-sm text-zinc-500">QR table orders are paid here when the table leaves. Settle takes the cash and closes the table’s bill.</p>
+    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-pos-tables-list></div>
+  </section>
   <div class="grid gap-7 lg:grid-cols-[1fr_.75fr]"><section><div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"><?php foreach ($items as $item): ?><button class="rounded-xl border border-zinc-200 bg-white p-4 text-left hover:border-amber-400" data-pos-item="<?= h(json_encode($item)) ?>"><b><?= h($item['name']) ?></b><span class="mt-2 block text-sm text-zinc-500">₱<?= Money::display((string)$item['price']) ?></span></button><?php endforeach; ?></div></section>
   <section class="h-fit rounded-2xl border border-zinc-200 bg-white p-5"><h2 class="font-display text-xl font-bold">Current sale</h2><div class="mt-4 space-y-3" data-pos-cart></div><div class="my-4 border-t"></div><div class="form-field"><label for="pos-name">Customer name</label><input id="pos-name" value="Walk-in customer"></div><div class="form-field"><label for="pos-phone">Phone</label><input id="pos-phone" placeholder="Optional for walk-in"></div><div class="form-field"><label for="pos-type">Fulfillment</label><select id="pos-type"><option value="dine_in">Dine-in</option><option value="takeout">Takeout</option><option value="delivery">Delivery</option></select></div>
   <div class="hidden" data-pos-delivery><div class="form-field"><label for="pos-address">Delivery address</label><input id="pos-address" placeholder="Street, building, barangay, city"></div><p class="mb-2 text-xs text-zinc-500" data-pos-route>Pin the delivery location.</p><div id="pos-map" class="h-56 overflow-hidden rounded-xl"></div></div>

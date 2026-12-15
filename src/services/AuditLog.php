@@ -38,6 +38,8 @@ final class AuditLog
         'menu_deleted' => 'Menu item deleted',
         'menu_sold_out' => 'Dish marked sold out',
         'menu_back_on_sale' => 'Dish back on sale',
+        'addon_sold_out' => 'Add-on marked sold out',
+        'addon_back_on_sale' => 'Add-on back on sale',
         'addon_created' => 'Add-on created',
         'addon_deleted' => 'Add-on deleted',
         'user_updated' => 'Account access updated',
@@ -47,6 +49,14 @@ final class AuditLog
         'promo_activated' => 'Promo activated',
         'promo_deactivated' => 'Promo deactivated',
         'promo_deleted' => 'Promo deleted',
+        'table_created' => 'Table added',
+        'table_renamed' => 'Table renamed',
+        'table_activated' => 'Table taking QR orders',
+        'table_deactivated' => 'Table stopped QR orders',
+        'table_code_changed' => 'Table QR code replaced',
+        'table_bill_settled' => 'Table bill settled',
+        'qr_ordering_enabled' => 'QR table ordering turned on',
+        'qr_ordering_disabled' => 'QR table ordering turned off',
     ];
 
     /** What the person did, placed between their name and the thing. Anything missing: "updated". */
@@ -71,6 +81,8 @@ final class AuditLog
         'menu_deleted' => 'deleted',
         'menu_sold_out' => 'marked sold out',
         'menu_back_on_sale' => 'put back on sale',
+        'addon_sold_out' => 'marked sold out',
+        'addon_back_on_sale' => 'put back on sale',
         'addon_created' => 'added',
         'addon_deleted' => 'deleted',
         'user_updated' => 'updated access for',
@@ -89,6 +101,14 @@ final class AuditLog
         'shift_added' => 'added a time entry for',
         'shift_edited' => 'corrected a time entry for',
         'shift_deleted' => 'deleted a time entry for',
+        'table_created' => 'added',
+        'table_renamed' => 'renamed',
+        'table_activated' => 'turned on QR orders for',
+        'table_deactivated' => 'turned off QR orders for',
+        'table_code_changed' => 'replaced the QR code of',
+        'table_bill_settled' => 'settled',
+        'qr_ordering_enabled' => 'turned on QR table ordering in',
+        'qr_ordering_disabled' => 'turned off QR table ordering in',
     ];
 
     /**
@@ -141,6 +161,8 @@ final class AuditLog
             'category' => 'category #' . $entityId,
             'user' => 'account #' . $entityId,
             'promo' => 'promo #' . $entityId,
+            'dining_table' => 'table #' . $entityId,
+            'table_session' => 'table bill #' . $entityId,
             'homepage' => 'homepage favorites',
             'store_settings' => 'store settings',
             'report' => 'a sales report',

@@ -59,6 +59,9 @@ $pageUrl = $siteRoot . ($pagePath === '/index.php' ? '/' : $pagePath);
   <?php if (!empty($checkoutPage)): ?>
     <link rel="stylesheet" href="<?= h(asset_url('/assets/css/checkout.css')) ?>">
   <?php endif; ?>
+  <?php if (!empty($tableOrderPage)): ?>
+    <link rel="stylesheet" href="<?= h(asset_url('/assets/css/table-order.css')) ?>">
+  <?php endif; ?>
   <?php if (!empty($showAdminConfirm)): ?>
     <link rel="stylesheet" href="<?= h(asset_url('/assets/css/admin-confirm.css')) ?>">
   <?php endif; ?>

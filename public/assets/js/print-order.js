@@ -2,6 +2,7 @@
 //
 // - window.RiceMotoPrint.printOrder(orderNumber, 'kitchen' | 'slip', { cash }) loads the ticket in a
 //   hidden frame and opens the print dialog for it, so staff stay on the kitchen board or POS.
+// - window.RiceMotoPrint.printBill(billId, { cash }) does the same for a QR table's bill.
 // - A [data-print-paper] button switches this device between 58 mm and 80 mm paper (saved in a
 //   cookie the print page reads).
 // - On the print page itself, [data-print-now] prints the preview.
@@ -23,6 +24,17 @@
   function printOrder(orderNumber, copy = 'kitchen', { cash } = {}) {
     const params = new URLSearchParams({ order: orderNumber, copy });
     if (cash) params.set('cash', String(cash));
+    return printPage(`/staff/print-order.php?${params}`);
+  }
+
+  /** A QR table's bill (staff/print-bill.php), with the cash and change once it is settled. */
+  function printBill(billId, { cash } = {}) {
+    const params = new URLSearchParams({ bill: String(billId) });
+    if (cash) params.set('cash', String(cash));
+    return printPage(`/staff/print-bill.php?${params}`);
+  }
+
+  function printPage(url) {
     return new Promise((resolve, reject) => {
       const frame = document.createElement('iframe');
       frame.title = 'Ticket to print';
@@ -49,7 +61,7 @@
         window.setTimeout(() => frame.remove(), 60000);
         resolve();
       }, { once: true });
-      frame.src = `/staff/print-order.php?${params}`;
+      frame.src = url;
       document.body.append(frame);
     });
   }
@@ -70,7 +82,7 @@
     document.querySelector('[data-print-now]')?.addEventListener('click', () => window.print());
   }
 
-  window.RiceMotoPrint = { printOrder };
+  window.RiceMotoPrint = { printOrder, printBill };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => { wirePaperButtons(); wirePrintPage(); });
   } else {

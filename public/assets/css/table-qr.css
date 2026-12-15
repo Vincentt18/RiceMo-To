@@ -1,0 +1,87 @@
+/* Printable table QR codes (admin/table-qr.php): cards to cut out, four to an A4 page. */
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+body {
+  margin: 0;
+  color: #000;
+  background: #fff;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.table-qr-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #ddd;
+  font-size: 0.9rem;
+}
+
+.table-qr-toolbar button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 99px;
+  background: #f59e0b;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.table-qr-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, 85mm);
+  gap: 6mm;
+  justify-content: center;
+  padding: 6mm 0;
+}
+
+.table-qr-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.5mm;
+  padding: 6mm;
+  border: 1px dashed #888;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.table-qr-card p {
+  margin: 0;
+}
+
+.table-qr-store {
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+.table-qr-label {
+  font-size: 24pt;
+  font-weight: 800;
+}
+
+svg.table-qr-svg {
+  width: 60mm;
+  height: 60mm;
+}
+
+.table-qr-call {
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.table-qr-small {
+  font-size: 9pt;
+}
+
+@media print {
+  .table-qr-toolbar {
+    display: none;
+  }
+
+  .table-qr-sheet {
+    padding: 0;
+  }
+}

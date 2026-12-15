@@ -3,7 +3,20 @@ declare(strict_types=1);
 
 final class MenuRepository
 {
+    /** Dishes (by slug) that take no add-ons and no spice choice, such as drinks. */
+    private const NO_CUSTOMIZATION = ['iced-tea'];
+
     public function __construct(private PDO $pdo) {}
+
+    /**
+     * Which choices the menu offers for a dish: extras (add-ons) and a spice level.
+     * @return array{extras: bool, spice: bool}
+     */
+    public static function customization(string $slug): array
+    {
+        $plain = in_array($slug, self::NO_CUSTOMIZATION, true);
+        return ['extras' => !$plain, 'spice' => !$plain];
+    }
 
     /**
      * SQL that is true while the dish with table alias $alias is not marked sold out by the kitchen
@@ -70,6 +83,7 @@ final class MenuRepository
             'SELECT a.id,a.name,a.price
              FROM addons a
              WHERE a.is_available=1
+               AND ' . self::notSoldOutSql('a') . '
                AND NOT EXISTS (
                  SELECT 1 FROM addon_recipes r JOIN ingredients i ON i.id=r.ingredient_id
                  WHERE r.addon_id=a.id

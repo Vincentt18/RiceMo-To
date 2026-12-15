@@ -122,6 +122,21 @@ body {
   letter-spacing: 0.08em;
 }
 
+/* A QR table order: the table the food goes to, as large as the order number. */
+.ticket-table {
+  font-size: 1.6em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* Table bill: each order's heading inside the item list. */
+.ticket-bill-order {
+  display: block !important;
+  margin-top: 1.5mm;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+
 .ticket-store {
   font-size: 1.35em;
   font-weight: 700;

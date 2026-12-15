@@ -1,0 +1,329 @@
+/* QR table ordering page (table.php): a phone-first menu, the order dialog and "Your orders". */
+
+.table-order-body {
+  min-height: 100vh;
+  padding-bottom: 6rem;
+  background: #fafaf9;
+}
+
+.table-order-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.08);
+  background: rgba(250, 250, 249, 0.94);
+  backdrop-filter: blur(12px);
+}
+
+.table-order-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 800 1.05rem 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.table-order-brand img {
+  width: 2rem;
+  height: 2rem;
+}
+
+.table-order-table {
+  padding: 0.4rem 0.8rem;
+  border-radius: 99px;
+  background: #18181b;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.table-order-main {
+  width: min(44rem, 100%);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.table-order-intro h1,
+.table-order-problem h1 {
+  margin: 0.5rem 0;
+  font: 800 1.6rem/1.2 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.table-order-intro p,
+.table-order-problem p {
+  margin: 0;
+  color: #52525b;
+  line-height: 1.6;
+}
+
+.table-order-problem {
+  margin-top: 3rem;
+  padding: 1.5rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 1.25rem;
+  background: #fff;
+  text-align: center;
+}
+
+.table-order-category h2,
+.table-order-yours h2 {
+  margin: 1.75rem 0 0.75rem;
+  font: 800 1.15rem 'Plus Jakarta Sans', sans-serif;
+}
+
+.table-order-items,
+.table-order-lines,
+.table-order-yours ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-order-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.7rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.table-order-item:not(:has(img)) {
+  grid-template-columns: 1fr auto;
+}
+
+.table-order-item img {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.75rem;
+  object-fit: cover;
+}
+
+.table-order-item h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.table-order-item p {
+  display: -webkit-box;
+  margin: 0.2rem 0;
+  overflow: hidden;
+  color: #71717a;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.table-order-item b {
+  font-size: 0.9rem;
+}
+
+.table-order-item.is-unavailable {
+  opacity: 0.55;
+}
+
+.table-order-add {
+  min-width: 4.25rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 99px;
+  background: #f59e0b;
+  color: #18181b;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.table-order-soldout {
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.table-order-yours {
+  margin-top: 1.25rem;
+  padding: 0 1rem 1rem;
+  border: 1px solid #fde68a;
+  border-radius: 1rem;
+  background: #fffbeb;
+}
+
+.table-order-yours li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed #fcd34d;
+  font-size: 0.88rem;
+}
+
+.table-order-yours li small {
+  color: #71717a;
+}
+
+.table-order-status {
+  font-weight: 800;
+  color: #92400e;
+}
+
+.table-order-status.is-cancelled {
+  color: #b91c1c;
+}
+
+.table-order-status.is-done {
+  color: #15803d;
+}
+
+.table-order-bill {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.table-order-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #fafaf9 70%, transparent);
+}
+
+.table-order-bar .primary-button {
+  width: min(44rem, 100%);
+  margin: 0 auto;
+  display: flex;
+}
+
+.table-order-dialog {
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+}
+
+.table-order-dialog::backdrop {
+  background: rgba(24, 24, 27, 0.55);
+}
+
+.table-order-dialog h2 {
+  margin: 0 0 1rem;
+  font: 800 1.2rem 'Plus Jakarta Sans', sans-serif;
+}
+
+.table-order-extras {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.table-order-extras legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.table-order-extras label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.7rem;
+}
+
+.table-order-extras small {
+  margin-left: auto;
+  color: #71717a;
+}
+
+.table-order-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid #f4f4f5;
+  font-size: 0.9rem;
+}
+
+.table-order-lines small {
+  display: block;
+  color: #71717a;
+}
+
+.table-order-remove {
+  border: 0;
+  background: none;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-order-total {
+  margin: 0.75rem 0 1rem;
+  text-align: right;
+}
+
+.table-order-legal {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.table-order-legal input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+}
+
+.table-order-message {
+  min-height: 1.2rem;
+  margin: 0.75rem 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.table-order-message.is-success {
+  color: #15803d;
+}
+
+.table-order-dialog-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.table-order-secondary {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 99px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-order-small {
+  margin: 0.75rem 0 0;
+  color: #71717a;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}

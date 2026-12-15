@@ -99,38 +99,133 @@ final class OrderService
                 $paymentStatus = 'paid';
             }
 
-            $number = 'RM' . date('ymd') . strtoupper(bin2hex(random_bytes(3)));
-            $this->pdo->prepare('INSERT INTO orders (order_number,user_id,created_by,order_type,payment_method,payment_status,subtotal,discount,delivery_fee,total,promo_code,customer_name,customer_phone,delivery_address,delivery_lat,delivery_lng,delivery_distance_km,delivery_route_json,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-                ->execute([
-                    $number, $isCustomer ? $userId : null, $isCustomer ? null : $userId, $type, $payment, $paymentStatus,
-                    $quote['subtotal'], $quote['discount'], $quote['delivery_fee'] ?? '0.00', $total, $quote['promo_code'] ?: null,
-                    $name, $phone, $isDelivery ? $quote['delivery_address'] : null,
-                    $isDelivery ? $quote['delivery_lat'] : null, $isDelivery ? $quote['delivery_lng'] : null,
-                    $quote['distance_km'], $routeJson, $notes,
-                ]);
-            $orderId = (int)$this->pdo->lastInsertId();
-            $insertItem = $this->pdo->prepare('INSERT INTO order_items (order_id,menu_item_id,item_name,quantity,unit_price,line_total,options_json) VALUES (?,?,?,?,?,?,?)');
-            foreach ($quote['lines'] as $line) {
-                $insertItem->execute([$orderId, $line['id'], $line['name'], $line['quantity'], $line['unit_price'], $line['line_total'], json_encode($line['options'])]);
-            }
-            try {
-                $inventory = new InventoryService($this->pdo);
-                $inventory->assertOrderIngredientsAboveThreshold($orderId);
-                $inventory->deductForOrder($orderId, $userId, 'Order placed; stock reserved');
-            } catch (InventoryException $e) {
-                throw new DomainException($e->getMessage(), 0, $e);
-            }
-            $this->recordStatus($orderId, 'pending', $userId);
-            $this->log($userId, 'order_created', $orderId);
+            $created = $this->createOrder($quote, [
+                'user_id' => $isCustomer ? $userId : null, 'created_by' => $isCustomer ? null : $userId,
+                'order_type' => $type, 'payment_method' => $payment, 'payment_status' => $paymentStatus,
+                'customer_name' => $name, 'customer_phone' => $phone, 'delivery_route_json' => $routeJson, 'notes' => $notes,
+            ], $userId, false);
+            $this->log($userId, 'order_created', $created['order_id']);
             if ($isCustomer) {
-                record_policy_acceptance($this->pdo, $userId, 'checkout', $orderId);
+                record_policy_acceptance($this->pdo, $userId, 'checkout', $created['order_id']);
             }
-            return ['order_id' => $orderId, 'order_number' => $number, 'total' => $total];
+            return $created + ['total' => $total];
         });
 
         $placed['tracking_url'] = '/customer/orders.php?number=' . rawurlencode($placed['order_number']);
         $placed['payment_url'] = $payment === 'online' ? $this->startOnlinePayment($placed['order_id'], $userId) : null;
         return $placed;
+    }
+
+    /**
+     * A diner orders from a table's QR page (no account, a name only). The order joins the table's
+     * open bill (a new one is opened if there is none) and is paid at the counter later
+     * (TableService::settle). A phone's first order at a table waits in New for staff to accept;
+     * once one of its orders was accepted, its later orders in the same sitting go straight to the
+     * kitchen, so a QR photographed and used elsewhere can't send food without staff seeing it.
+     *
+     * @param array<string, mixed> $data items, customer_name, notes, accept_legal
+     * @return array{order_id:int, order_number:string, total:string, status:string}
+     */
+    public function placeTableOrder(int $tableId, string $guestTokenHash, array $data): array
+    {
+        if (($data['accept_legal'] ?? false) !== true) {
+            throw new InvalidArgumentException('Please accept the Privacy Notice and Terms to place your order.');
+        }
+        $items = $data['items'] ?? [];
+        if (!is_array($items) || !$items || count($items) > self::MAX_LINES) {
+            throw new InvalidArgumentException('Add at least one menu item');
+        }
+        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($data['customer_name'] ?? '')));
+        if ($name === '' || mb_strlen($name) > 60) {
+            throw new InvalidFieldException('customer_name', 'Enter your name (up to 60 characters) so we know whose order it is.');
+        }
+        if (preg_match('/^[a-f0-9]{64}$/', $guestTokenHash) !== 1) {
+            throw new InvalidArgumentException('Open this table’s page again by scanning its QR code.');
+        }
+        // Only the meals: no promo codes, delivery details or payment choices at a table.
+        $request = ['order_type' => 'dine_in', 'items' => $items, 'notes' => $data['notes'] ?? ''];
+        $quoteService = new CheckoutQuoteService($this->pdo);
+        $prepared = $quoteService->prepareDelivery(['order_type' => 'dine_in'], false);
+
+        return Transaction::run($this->pdo, function () use ($tableId, $guestTokenHash, $request, $name, $quoteService, $prepared): array {
+            $this->assertStoreOpen();
+            if (!(int)$this->pdo->query('SELECT qr_ordering_enabled FROM store_settings WHERE id=1')->fetchColumn()) {
+                throw new DomainException('Ordering from the table is not available right now. Please order at the counter.');
+            }
+            // Locking the table makes two diners' first orders share one bill instead of opening two.
+            $table = $this->pdo->prepare('SELECT id,is_active FROM dining_tables WHERE id=? FOR UPDATE');
+            $table->execute([$tableId]);
+            $tableRow = $table->fetch();
+            if (!$tableRow || !(int)$tableRow['is_active']) {
+                throw new DomainException('This table can’t take orders. Please ask a staff member.');
+            }
+            $open = $this->pdo->prepare('SELECT id FROM table_sessions WHERE table_id=? AND closed_at IS NULL ORDER BY id DESC LIMIT 1');
+            $open->execute([$tableId]);
+            $sessionId = (int)$open->fetchColumn();
+            if ($sessionId === 0) {
+                $this->pdo->prepare('INSERT INTO table_sessions (table_id) VALUES (?)')->execute([$tableId]);
+                $sessionId = (int)$this->pdo->lastInsertId();
+            }
+            $count = $this->pdo->prepare('SELECT COUNT(*) FROM orders WHERE table_session_id=?');
+            $count->execute([$sessionId]);
+            if ((int)$count->fetchColumn() >= TableService::MAX_ORDERS_PER_BILL) {
+                throw new DomainException('This table has a lot of orders already. Please ask a staff member to help.');
+            }
+            $accepted = $this->pdo->prepare("SELECT EXISTS(SELECT 1 FROM orders WHERE table_session_id=? AND guest_token_hash=? AND status NOT IN ('pending','cancelled'))");
+            $accepted->execute([$sessionId, $guestTokenHash]);
+            $straightThrough = (bool)$accepted->fetchColumn();
+
+            $quote = $quoteService->quote($request, $prepared, null);
+            $created = $this->createOrder($quote, [
+                'user_id' => null, 'created_by' => null, 'order_type' => 'dine_in', 'payment_method' => 'cod', 'payment_status' => 'unpaid',
+                'customer_name' => $name, 'customer_phone' => '', 'delivery_route_json' => null, 'notes' => $this->orderNotes($request, false),
+                'table_session_id' => $sessionId, 'guest_token_hash' => $guestTokenHash,
+            ], null, $straightThrough);
+            record_guest_policy_acceptance($this->pdo, $created['order_id']);
+            return $created +['total' => (string)$quote['total'], 'status' => $straightThrough ? 'confirmed' : 'pending'];
+        });
+    }
+
+    /**
+     * Saves a priced order (see CheckoutQuoteService::quote): the order, its items, the stock it
+     * reserves and its first status. $confirmed: it skips New and goes straight to the kitchen.
+     *
+     * @param array<string, mixed> $quote
+     * @param array<string, mixed> $order columns: user_id, created_by, order_type, payment_method,
+     *        payment_status, customer_name, customer_phone, delivery_route_json, notes, and for a table
+     *        order table_session_id and guest_token_hash
+     * @return array{order_id:int, order_number:string}
+     */
+    private function createOrder(array $quote, array $order, ?int $actorId, bool $confirmed): array
+    {
+        $isDelivery = $order['order_type'] === 'delivery';
+        $number = 'RM' . date('ymd') . strtoupper(bin2hex(random_bytes(3)));
+        $this->pdo->prepare('INSERT INTO orders (order_number,user_id,created_by,table_session_id,guest_token_hash,order_type,status,payment_method,payment_status,subtotal,discount,delivery_fee,total,promo_code,customer_name,customer_phone,delivery_address,delivery_lat,delivery_lng,delivery_distance_km,delivery_route_json,notes,confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,IF(?,NOW(),NULL))')
+            ->execute([
+                $number, $order['user_id'], $order['created_by'], $order['table_session_id'] ?? null, $order['guest_token_hash'] ?? null,
+                $order['order_type'], $confirmed ? 'confirmed' : 'pending', $order['payment_method'], $order['payment_status'],
+                $quote['subtotal'], $quote['discount'], $quote['delivery_fee'] ?? '0.00', $quote['total'], $quote['promo_code'] ?: null,
+                $order['customer_name'], $order['customer_phone'], $isDelivery ? $quote['delivery_address'] : null,
+                $isDelivery ? $quote['delivery_lat'] : null, $isDelivery ? $quote['delivery_lng'] : null,
+                $quote['distance_km'], $order['delivery_route_json'], $order['notes'], $confirmed ? 1 : 0,
+            ]);
+        $orderId = (int)$this->pdo->lastInsertId();
+        $insertItem = $this->pdo->prepare('INSERT INTO order_items (order_id,menu_item_id,item_name,quantity,unit_price,line_total,options_json) VALUES (?,?,?,?,?,?,?)');
+        foreach ($quote['lines'] as $line) {
+            $insertItem->execute([$orderId, $line['id'], $line['name'], $line['quantity'], $line['unit_price'], $line['line_total'], json_encode($line['options'])]);
+        }
+        try {
+            $inventory = new InventoryService($this->pdo);
+            $inventory->assertOrderIngredientsAboveThreshold($orderId);
+            $inventory->deductForOrder($orderId, (int)$actorId, 'Order placed; stock reserved');
+        } catch (InventoryException $e) {
+            throw new DomainException($e->getMessage(), 0, $e);
+        }
+        $this->recordStatus($orderId, 'pending', $actorId);
+        if ($confirmed) {
+            $this->recordStatus($orderId, 'confirmed', $actorId);
+        }
+        return ['order_id' => $orderId, 'order_number' => $number];
     }
 
     /**
@@ -215,8 +310,10 @@ final class OrderService
                 $this->assertRiderAssignable((int)$requestedRider);
                 $riderId = $requestedRider;
             }
+            // A table's orders are paid together when the counter settles its bill, not one by one.
+            $markPaid = $plan['mark_paid'] && $order['table_session_id'] === null;
             $this->pdo->prepare("UPDATE orders SET status=?,rider_id=?,payment_status=IF(?,'paid',payment_status),confirmed_at=IF(?='confirmed',NOW(),confirmed_at),completed_at=IF(?='completed',NOW(),completed_at),cancelled_at=IF(?='cancelled',NOW(),cancelled_at) WHERE id=?")
-                ->execute([$next, $riderId, $plan['mark_paid'] ? 1 : 0, $next, $next, $next, $orderId]);
+                ->execute([$next, $riderId, $markPaid ? 1 : 0, $next, $next, $next, $orderId]);
             $this->recordStatus($orderId, $next, $userId);
             if ($plan['is_reassign']) {
                 $this->pdo->prepare("INSERT INTO activity_logs (user_id,action,entity_type,entity_id,details_json) VALUES (?,'order_rider_reassigned','order',?,JSON_OBJECT('from_rider',?,'to_rider',?))")

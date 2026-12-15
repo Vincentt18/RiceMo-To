@@ -7,9 +7,6 @@ $showDeliveryAreaChecker = true;
 $items = [];
 $categories = [];
 $addons = [];
-$itemCustomizationConfig = [
-    'iced-tea' => ['extras' => false, 'spice' => false],
-];
 $businessHours = null;
 $recentDeliveryCount = null;
 $recentDeliveryAverageMinutes = null;
@@ -306,7 +303,7 @@ require __DIR__ . '/../src/includes/head.php';
       <div class="my-8 rounded-xl bg-white p-8 text-center text-zinc-600">Our menu is being prepared. Please check back soon.</div>
     <?php else: ?>
       <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-menu-grid>
-      <?php foreach ($items as $item): $image = $item['image_url'] ?: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85'; $customization = $itemCustomizationConfig[$item['slug']] ?? ['extras' => true, 'spice' => true]; ?>
+      <?php foreach ($items as $item): $image = $item['image_url'] ?: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85'; $customization = MenuRepository::customization((string)$item['slug']); ?>
         <article class="food-card" data-reveal data-category="<?= h($item['category'] ?? '') ?>" data-name="<?= h(mb_strtolower($item['name'])) ?>">
           <div class="relative"><img src="<?= h($image) ?>" alt="<?= h($item['name']) ?>" loading="lazy"><?php if (!(int)$item['is_available']): ?><span class="absolute left-3 top-3 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white">Sold out</span><?php endif; ?></div>
           <div class="food-card-body"><div class="flex items-start justify-between gap-2"><h3 class="font-display text-lg font-bold"><?= h($item['name']) ?></h3><span class="whitespace-nowrap font-bold">₱<?= Money::display((string)$item['price']) ?></span></div>

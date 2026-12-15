@@ -1,5 +1,18 @@
 # Rice Mo’To UI changelog
 
+## QR table ordering, auto-print and sold-out add-ons (2026-12-15)
+
+**QR table ordering (off until you turn it on).** Diners can scan a QR code on their table, enter their name and order from their phone. They pay at the counter when they leave.
+- **Admin → Tables:** add and rename tables, print their QR codes (four to an A4 page), stop a table taking orders, and give a table a new QR code if a photo of the old one is misused. **Turn QR ordering on** switches the feature on for the whole store.
+- **Staff check first orders.** A phone's first order waits in *New* on the kitchen board until staff accept it. After that, its orders at the same table go straight to the kitchen. A different phone is checked again.
+- **One bill per table.** Kitchen cards and tickets show *Table 4* in large type. **Quick POS → Open tables** shows each table's orders and amount due. **Settle** takes the cash and closes the bill, and **Print bill** prints it with the cash and change. Orders still waiting in *New* must be accepted or cancelled first.
+- The diner's page shows their orders and how far along each one is (*Waiting for staff*, *Sent to the kitchen*, *Being prepared*, *Ready*, *Served*), and the table's bill so far.
+- **Before turning it on**, the Privacy Notice needs a short addition for table orders (a name without an account, and a cookie that recognises the phone). Suggested wording for your lawyer is in `docs/qr-ordering-privacy-draft.md`.
+
+**Auto-print kitchen tickets.** A new **Auto-print** switch on the kitchen board prints each order's kitchen ticket as soon as it is confirmed. Each ticket prints on only one device, even with two kitchen screens. To print without a dialog every time, open the board from a Chrome shortcut with kiosk printing (README, *Auto-print*).
+
+**Sold-out add-ons.** The kitchen board's **Sold out** list now includes add-ons, such as *Fried Egg* or *Iced Tea*. A sold-out add-on disappears from the menu's extras, can't be ordered at checkout or with *Order again*, and comes back at the next opening time. Admin → Menu shows which add-ons the kitchen has marked sold out.
+
 ## Fix: administrator SQL for phpMyAdmin (2026-12-15)
 
 **For owners setting up a host without a shell.** `database\create_admin.php --sql` printed its questions (*Password …:*, *Phone number …:*) on the same output as the SQL. Copied or saved with `> admin.sql`, the SQL then started with that text and phpMyAdmin refused it (#1064 syntax error).

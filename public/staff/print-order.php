@@ -68,6 +68,7 @@ $link = static fn (array $changes): string => '/staff/print-order.php?' . http_b
       <p class="ticket-kind">Kitchen ticket</p>
       <p class="ticket-number"><?= h($order['order_number']) ?></p>
       <p class="ticket-type"><?= h(strtoupper(OrderPrintService::orderTypeLabel((string)$order['order_type'], true))) ?></p>
+      <?php if (!empty($order['table_label'])): ?><p class="ticket-table">TABLE <?= h($order['table_label']) ?></p><?php endif; ?>
       <p><?= h($order['customer_name']) ?></p>
       <p>Placed <?= h($placedAt?->format('M j, g:i A')) ?></p>
     </header>
@@ -90,6 +91,7 @@ $link = static fn (array $changes): string => '/staff/print-order.php?' . http_b
       <div><dt>Order</dt><dd><?= h($order['order_number']) ?></dd></div>
       <div><dt>Date</dt><dd><?= h($placedAt?->format('M j, Y g:i A')) ?></dd></div>
       <div><dt>Type</dt><dd><?= h(OrderPrintService::orderTypeLabel((string)$order['order_type'])) ?></dd></div>
+      <?php if (!empty($order['table_label'])): ?><div><dt>Table</dt><dd><?= h($order['table_label']) ?></dd></div><?php endif; ?>
       <div><dt>Customer</dt><dd><?= h($order['customer_name']) ?></dd></div>
     </dl>
     <ul class="ticket-items">

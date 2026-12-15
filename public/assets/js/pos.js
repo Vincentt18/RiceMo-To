@@ -98,5 +98,103 @@
     } catch (error) { message.textContent = error.message; }
     finally { button.disabled = false; }
   });
+  // Open tables (QR table ordering, TableService): each table's running bill. Settle takes the cash
+  // and closes the bill; a settled bill stays on screen with its change until "Done", so the bill
+  // can be printed with the cash and change on it.
+  const tablesBox = document.querySelector('[data-pos-tables]');
+  const tablesList = document.querySelector('[data-pos-tables-list]');
+  const settled = new Map();
+  let openBills = [];
+
+  function billCard(bill) {
+    const done = settled.get(bill.session_id);
+    const id = Number(bill.session_id);
+    const orders = bill.orders.map((order) => `<li><span>${escapeText(order.order_number)} · ${escapeText(order.customer_name)}${order.status === 'cancelled' ? ' (cancelled)' : ''}</span><b>${price(order.total)}</b></li>`).join('');
+    const actions = done
+      ? `<p class="text-sm font-bold text-green-700">Paid ${price(done.total)} · cash ${price(done.cash)} · change ${price(done.change)}</p>
+         <div class="pos-table-actions"><button class="rounded-full border border-zinc-300 px-3 py-2 text-sm font-bold" type="button" data-bill-print>Print bill</button><button class="rounded-full border border-zinc-300 px-3 py-2 text-sm font-bold" type="button" data-bill-done>Done</button></div>`
+      : `${bill.waiting ? `<p class="pos-table-waiting">${bill.waiting} order${bill.waiting === 1 ? '' : 's'} waiting in New on the kitchen board</p>` : ''}
+         <p class="text-sm">To pay <b>${price(bill.total_due)}</b></p>
+         <div class="pos-table-actions">
+           <label class="sr-only" for="bill-cash-${id}">Cash received for Table ${escapeText(bill.table_label)}</label>
+           <input id="bill-cash-${id}" type="number" step=".01" min="0" placeholder="Cash ₱" data-bill-cash>
+           <button class="primary-button" type="button" data-bill-settle>Settle</button>
+           <button class="rounded-full border border-zinc-300 px-3 py-2 text-sm font-bold" type="button" data-bill-print>Print bill</button>
+         </div>`;
+    return `<article class="pos-table-bill" data-bill="${id}">
+      <header><b class="font-display text-lg">Table ${escapeText(bill.table_label)}</b><span class="text-xs text-zinc-500">since ${escapeText(bill.opened_at)}</span></header>
+      <ul>${orders || '<li>No orders yet.</li>'}</ul>
+      ${actions}
+      <p class="text-sm text-red-700" role="status" data-bill-message></p>
+    </article>`;
+  }
+
+  function renderBills() {
+    if (!tablesBox) return;
+    const settledBills = [...settled.values()].map((done) => done.bill).filter((bill) => !openBills.some((open) => open.session_id === bill.session_id));
+    const bills = [...settledBills, ...openBills];
+    tablesBox.hidden = bills.length === 0;
+    tablesList.innerHTML = bills.map(billCard).join('');
+  }
+
+  async function loadBills() {
+    if (!tablesBox) return;
+    // Don't redraw under someone typing a cash amount.
+    const typing = document.activeElement instanceof HTMLInputElement && tablesList.contains(document.activeElement);
+    try {
+      const response = await fetch('/api/tables/bills.php', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not load the table bills');
+      openBills = data.bills || [];
+      if (!typing) renderBills();
+    } catch (error) {
+      console.warn(error);
+    }
+  }
+
+  tablesList?.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button') : null;
+    const article = button?.closest('[data-bill]');
+    if (!button || !article || button.disabled) return;
+    const sessionId = Number(article.dataset.bill);
+    const note = article.querySelector('[data-bill-message]');
+    note.textContent = '';
+    if (button.matches('[data-bill-done]')) {
+      settled.delete(sessionId);
+      renderBills();
+      return;
+    }
+    if (button.matches('[data-bill-print]')) {
+      if (!window.RiceMotoPrint) { note.textContent = 'Printing is unavailable. Refresh the page and try again.'; return; }
+      button.disabled = true;
+      try { await window.RiceMotoPrint.printBill(sessionId, settled.has(sessionId) ? { cash: settled.get(sessionId).cash } : {}); }
+      catch (error) { note.textContent = error.message; }
+      finally { button.disabled = false; }
+      return;
+    }
+    if (button.matches('[data-bill-settle]')) {
+      const bill = openBills.find((open) => open.session_id === sessionId);
+      if (!bill) { loadBills(); return; }
+      const cash = article.querySelector('[data-bill-cash]').value;
+      if (Number(bill?.total_due) > 0 && Number(cash) < Number(bill.total_due)) { note.textContent = 'Cash received must cover the bill.'; return; }
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/tables/settle.php', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': window.RiceMotoPOS.csrf }, body: JSON.stringify({ session_id: sessionId, cash_received: cash }) });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Could not settle the bill');
+        settled.set(sessionId, { ...result, bill });
+        openBills = openBills.filter((open) => open.session_id !== sessionId);
+        renderBills();
+      } catch (error) {
+        note.textContent = error.message;
+        button.disabled = false;
+      }
+    }
+  });
+
+  if (tablesBox) {
+    loadBills();
+    window.setInterval(loadBills, 20000);
+  }
   render();
 })();

@@ -163,7 +163,9 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     </form>
     <ul class="admin-addon-list">
       <?php foreach ($addons as $addon): ?>
-        <li><span><b><?= h($addon['name']) ?></b><small>₱<?= Money::display((string)$addon['price']) ?> · <?= (int)$addon['is_available'] ? 'Available' : 'Unavailable' ?></small></span>
+        <li><span><b><?= h($addon['name']) ?></b><small>₱<?= Money::display((string)$addon['price']) ?> · <?= (int)$addon['is_available'] ? 'Available' : 'Unavailable' ?><?php
+          $addonSoldOutUntil = $addon['sold_out_until'] !== null ? new DateTimeImmutable((string)$addon['sold_out_until']) : null;
+          if ($addonSoldOutUntil !== null && $addonSoldOutUntil > new DateTimeImmutable() && (int)$addon['is_available']): ?> · <span class="admin-menu-sold-out-inline">Sold out (kitchen) · <?= h(MenuSoldOutService::backLabel($addonSoldOutUntil, new DateTimeImmutable())) ?></span><?php endif; ?></small></span>
           <form method="post"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>"><input type="hidden" name="id" value="<?= (int)$addon['id'] ?>"><input type="hidden" name="action" value="delete_addon"><button type="button" class="admin-danger-text-button" data-delete-trigger data-delete-title="Delete add-on?" data-delete-message="This add-on will be permanently removed. This action cannot be undone.">Delete</button></form>
         </li>
       <?php endforeach; ?>

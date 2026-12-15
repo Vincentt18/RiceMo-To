@@ -29,6 +29,12 @@ final class Browser
         }
     }
 
+    /** Uses the form token a page gave this visitor without signing in (such as table.php). */
+    public function useToken(string $token): void
+    {
+        $this->csrfToken = $token;
+    }
+
     /**
      * Sends JSON with the session's form token, as the site's own pages do.
      * @param array<mixed> $data

@@ -1,4 +1,5 @@
-// Kitchen board → "Sold out" drawer: mark a dish the kitchen ran out of, or put it back on sale
+// Kitchen board → "Sold out" drawer: mark a dish or add-on the kitchen ran out of (items are
+// "kind:id", since a dish and an add-on can share an id), or put it back on sale
 // (POST /api/kitchen/sold-out.php). A sold-out dish can't be ordered anywhere until the store
 // next opens; then it is back by itself. The toolbar button shows how many are sold out now.
 import { escapeHtml as esc } from '../shared/html.js';
@@ -30,7 +31,7 @@ export function createSoldOutPanel({ csrf }) {
 
   const row = (item) => `<li class="kitchen-sold-out-item${item.sold_out ? ' is-sold-out' : ''}">
       <span><b>${esc(item.name)}</b><small>${esc(item.sold_out ? item.back_label : item.category)}</small></span>
-      <button type="button" class="kitchen-sold-out-toggle" data-sold-out-item="${Number(item.id)}" data-sold-out-next="${item.sold_out ? '0' : '1'}"
+      <button type="button" class="kitchen-sold-out-toggle" data-sold-out-item="${esc(item.kind)}:${Number(item.id)}" data-sold-out-next="${item.sold_out ? '0' : '1'}"
         aria-label="${esc(item.sold_out ? `Put ${item.name} back on sale` : `Mark ${item.name} sold out`)}">${item.sold_out ? 'Back on sale' : 'Mark sold out'}</button>
     </li>`;
 
@@ -39,15 +40,14 @@ export function createSoldOutPanel({ csrf }) {
     const query = (search instanceof HTMLInputElement ? search.value : '').trim().toLowerCase();
     const shown = items.filter((item) => !query || item.name.toLowerCase().includes(query));
     const soldOut = shown.filter((item) => item.sold_out);
-    const onSale = shown.filter((item) => !item.sold_out);
+    const dishes = shown.filter((item) => !item.sold_out && item.kind !== 'addon');
+    const addons = shown.filter((item) => !item.sold_out && item.kind === 'addon');
     if (!shown.length) {
-      list.innerHTML = `<p class="kitchen-sold-out-empty">${items.length ? 'No dish matches that search.' : 'There are no dishes on the menu.'}</p>`;
+      list.innerHTML = `<p class="kitchen-sold-out-empty">${items.length ? 'Nothing matches that search.' : 'There are no dishes on the menu.'}</p>`;
       return;
     }
-    list.innerHTML = [
-      soldOut.length ? `<h3>Sold out now (${soldOut.length})</h3><ul>${soldOut.map(row).join('')}</ul>` : '',
-      onSale.length ? `<h3>On the menu (${onSale.length})</h3><ul>${onSale.map(row).join('')}</ul>` : '',
-    ].join('');
+    const section = (title, group) => (group.length ? `<h3>${title} (${group.length})</h3><ul>${group.map(row).join('')}</ul>` : '');
+    list.innerHTML = section('Sold out now', soldOut) + section('Dishes on the menu', dishes) + section('Add-ons', addons);
   };
 
   async function refresh() {
@@ -79,19 +79,20 @@ export function createSoldOutPanel({ csrf }) {
     const target = event.target instanceof Element ? event.target : null;
     const button = target?.closest('[data-sold-out-item]');
     if (!(button instanceof HTMLButtonElement) || button.disabled) return;
-    const itemId = Number(button.dataset.soldOutItem);
+    const [kind, rawId] = String(button.dataset.soldOutItem).split(':');
+    const itemId = Number(rawId);
     const soldOut = button.dataset.soldOutNext === '1';
     button.disabled = true;
     button.textContent = 'Saving…';
     try {
-      const result = await postJson(API, { item_id: itemId, sold_out: soldOut }, csrf, { fallbackError: 'Could not update the dish' });
-      items = items.map((item) => (item.id === result.item.id ? result.item : item));
+      const result = await postJson(API, { kind, item_id: itemId, sold_out: soldOut }, csrf, { fallbackError: 'Could not update it' });
+      items = items.map((item) => (item.kind === result.item.kind && item.id === result.item.id ? result.item : item));
       renderCount();
       render();
       window.showAdminToast?.(soldOut
         ? `${result.item.name} is sold out. ${result.item.back_label}.`
         : `${result.item.name} is back on sale.`, 'success');
-      list.querySelector(`[data-sold-out-item="${itemId}"]`)?.focus();
+      list.querySelector(`[data-sold-out-item="${kind}:${itemId}"]`)?.focus();
     } catch (error) {
       window.showAdminToast?.(error.message, 'error');
       await refresh();

@@ -6,6 +6,7 @@ $adminSidebarItems = $adminRole === 'admin'
         ['reports', '/admin/reports.php', 'Reports', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
         ['kitchen', '/staff/kitchen-board.php', 'Kitchen', '<path d="M4 5h16M4 10h16M4 15h10M4 20h10"/><path d="m17 17 2 2 4-4"/>'],
         ['inventory', '/admin/inventory.php', 'Inventory', '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21"/>'],
+        ['tables', '/admin/tables.php', 'Tables', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3h-3z"/>'],
         ['menu', '/admin/menu.php', 'Menu', '<path d="M4 4v7a3 3 0 0 0 6 0V4M7 4v16M17 4v16M17 4a4 4 0 0 1 4 4v4h-4"/>'],
         ['team', '/admin/users.php', 'Team', '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/>'],
         ['staff', '/admin/staff.php', 'Staff', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],

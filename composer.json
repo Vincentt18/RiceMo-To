@@ -4,7 +4,8 @@
     "type": "project",
     "license": "proprietary",
     "require": {
-        "phpmailer/phpmailer": "^7.5"
+        "phpmailer/phpmailer": "^7.5",
+        "chillerlan/php-qrcode": "^5.0"
     },
     "autoload": {
         "classmap": [

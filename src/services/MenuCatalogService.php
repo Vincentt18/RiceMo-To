@@ -33,7 +33,7 @@ final class MenuCatalogService
         return [
             'items' => $this->pdo->query('SELECT m.*,c.name AS category FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id ORDER BY m.name')->fetchAll(),
             'categories' => $this->pdo->query('SELECT id,name FROM categories ORDER BY sort_order')->fetchAll(),
-            'addons' => $this->pdo->query('SELECT id,name,price,is_available FROM addons ORDER BY name')->fetchAll(),
+            'addons' => $this->pdo->query('SELECT id,name,price,is_available,sold_out_until FROM addons ORDER BY name')->fetchAll(),
         ];
     }
 

@@ -19,7 +19,7 @@ final class OrderPrintService
      */
     public function find(string $orderNumber): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM orders WHERE order_number=?');
+        $stmt = $this->pdo->prepare('SELECT o.*,t.label AS table_label FROM orders o LEFT JOIN table_sessions s ON s.id=o.table_session_id LEFT JOIN dining_tables t ON t.id=s.table_id WHERE o.order_number=?');
         $stmt->execute([$orderNumber]);
         $order = $stmt->fetch();
         if (!$order) {
@@ -33,6 +33,34 @@ final class OrderPrintService
         }, $items->fetchAll());
         $store = $this->pdo->query('SELECT store_name,address,contact_phone FROM store_settings WHERE id=1')->fetch() ?: [];
         return ['order' => $order, 'items' => $rows, 'store' => $store];
+    }
+
+    /**
+     * Auto-print: claims the kitchen ticket of a confirmed order for the calling device. Only one
+     * claim succeeds per order (the update only happens while kitchen_ticket_printed_at is empty),
+     * so two kitchen devices with auto-print never print the same ticket.
+     *
+     * @return string|null the order number to print, or null when it is not this device's to print
+     */
+    public function claimKitchenTicket(int $orderId): ?string
+    {
+        $claim = $this->pdo->prepare(
+            "UPDATE orders SET kitchen_ticket_printed_at=NOW()
+             WHERE id=? AND kitchen_ticket_printed_at IS NULL AND status IN ('confirmed','preparing')"
+        );
+        $claim->execute([$orderId]);
+        if ($claim->rowCount() !== 1) {
+            return null;
+        }
+        $number = $this->pdo->prepare('SELECT order_number FROM orders WHERE id=?');
+        $number->execute([$orderId]);
+        return (string)$number->fetchColumn();
+    }
+
+    /** Gives a claimed ticket back (its printing failed), so auto-print tries again. */
+    public function releaseKitchenTicket(int $orderId): void
+    {
+        $this->pdo->prepare('UPDATE orders SET kitchen_ticket_printed_at=NULL WHERE id=?')->execute([$orderId]);
     }
 
     /**
@@ -71,7 +99,7 @@ final class OrderPrintService
     public static function paymentLabel(array $order): string
     {
         $method = match ((string)$order['payment_method']) {
-            'cod' => $order['order_type'] === 'delivery' ? 'Cash on delivery' : 'Cash',
+            'cod' => !empty($order['table_session_id']) ? 'Table bill, pay at the counter' : ($order['order_type'] === 'delivery' ? 'Cash on delivery' : 'Cash'),
             'online' => 'Online' . (!empty($order['paid_via']) ? ' (' . (PayMongoService::methodLabel((string)$order['paid_via'])) . ')' : ''),
             default => ucfirst((string)$order['payment_method']),
         };

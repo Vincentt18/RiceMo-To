@@ -18,6 +18,7 @@ final class AccessControlTest extends ApiTestCase
         'POST /api/deliveries/remit.php' => ['admin'],
         'POST /api/inventory/adjust.php' => ['admin'],
         'GET /api/kitchen/sold-out.php' => ['staff', 'admin'], // POST: KitchenSoldOutTest
+        'POST /api/kitchen/print-claim.php' => ['staff', 'admin'],
         'POST /api/orders/cancel.php' => ['customer'],
         'POST /api/orders/create.php' => ['customer', 'staff', 'admin'],
         'GET /api/orders/list.php' => ['customer', 'staff', 'admin', 'rider'],
@@ -28,14 +29,17 @@ final class AccessControlTest extends ApiTestCase
         'POST /api/payments/refund.php' => ['admin'],
         'POST /api/payments/status.php' => ['customer'],
         'GET /api/staff/shift.php' => ['staff', 'rider'],
+        'GET /api/tables/bills.php' => ['staff', 'admin'],
+        'POST /api/tables/settle.php' => ['staff', 'admin'],
     ];
 
     /** Page => roles allowed. Others get a 403 page; a signed-out visitor is sent to the login page. */
     private const PAGES = [
         '/admin/dashboard.php' => ['admin'], '/admin/delivery-proof.php' => ['admin'], '/admin/inventory.php' => ['admin'],
         '/admin/menu.php' => ['admin'], '/admin/reports.php' => ['admin'], '/admin/settings.php' => ['admin'],
-        '/admin/staff.php' => ['admin'], '/admin/users.php' => ['admin'],
+        '/admin/staff.php' => ['admin'], '/admin/users.php' => ['admin'], '/admin/tables.php' => ['admin'], '/admin/table-qr.php' => ['admin'],
         '/staff/kitchen-board.php' => ['staff', 'admin'], '/staff/pos.php' => ['staff', 'admin'], '/staff/print-order.php' => ['staff', 'admin'],
+        '/staff/print-bill.php' => ['staff', 'admin'],
         '/rider/deliveries.php' => ['rider'],
         '/customer/checkout.php' => ['customer'], '/customer/orders.php' => ['customer'],
     ];

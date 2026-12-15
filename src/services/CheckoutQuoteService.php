@@ -114,7 +114,7 @@ final class CheckoutQuoteService
             'SELECT id,name,image_url,price,is_available,NOT ' . MenuRepository::notSoldOutSql('menu_items') . ' AS sold_out,'
             . 'EXISTS(SELECT 1 FROM recipes WHERE menu_item_id=menu_items.id) AS has_recipe FROM menu_items WHERE id=? LOCK IN SHARE MODE'
         );
-        $addon = $this->pdo->prepare('SELECT id,name,price,is_available FROM addons WHERE id=? LOCK IN SHARE MODE');
+        $addon = $this->pdo->prepare('SELECT id,name,price,is_available,NOT ' . MenuRepository::notSoldOutSql('addons') . ' AS sold_out FROM addons WHERE id=? LOCK IN SHARE MODE');
 
         foreach ($items as $item) {
             if (!is_array($item)) {
@@ -159,6 +159,9 @@ final class CheckoutQuoteService
                 $extra = $addon->fetch();
                 if (!$extra || !(int)$extra['is_available']) {
                     throw new DomainException('A selected add-on is unavailable');
+                }
+                if ((int)$extra['sold_out']) {
+                    throw new DomainException($extra['name'] . ' is sold out for now. Please remove it from your meal.');
                 }
                 $extraPriceCents = Money::toCents((string)$extra['price']);
                 $unitPriceCents += $extraPriceCents;
