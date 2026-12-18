@@ -30,6 +30,7 @@ final class OrderCreationTest extends ApiTestCase
         self::assertEquals([
             'Beef' => 260.0, 'Bottled Drink' => 1.0, 'Chicken' => 0.0, 'Cooking Oil' => 0.0,
             'Egg' => 4.0, 'Packaging' => 3.0, 'Pork' => 0.0, 'Rice' => 500.0,
+            'Berries' => 0.0, 'Calamansi' => 0.0, 'Noodles' => 0.0, 'Potatoes' => 0.0, 'Salmon' => 0.0, 'Vegetables' => 0.0,
         ], array_combine(array_keys($before), $used), 'Stock reserved: the recipes × quantities, add-ons included');
     }
 

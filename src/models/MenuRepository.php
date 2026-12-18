@@ -4,7 +4,7 @@ declare(strict_types=1);
 final class MenuRepository
 {
     /** Dishes (by slug) that take no add-ons and no spice choice, such as drinks. */
-    private const NO_CUSTOMIZATION = ['iced-tea'];
+    private const NO_CUSTOMIZATION = ['iced-tea', 'calamansi-juice', 'berry-shake'];
 
     public function __construct(private PDO $pdo) {}
 

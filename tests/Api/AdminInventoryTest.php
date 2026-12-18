@@ -23,7 +23,7 @@ final class AdminInventoryTest extends ApiTestCase
     {
         $admin = $this->signedIn('admin');
 
-        $inRecipe = $this->newIngredient('Calamansi');
+        $inRecipe = $this->newIngredient('Ginger');
         $this->env->db->prepare('INSERT INTO recipes (menu_item_id,ingredient_id,quantity) VALUES (?,?,1)')->execute([$this->itemId('tapsilog-supreme'), $inRecipe]);
         $this->assertRejected('Remove this ingredient from all menu and add-on recipes', $admin->postForm(self::PAGE, ['action' => 'delete_ingredient', 'ingredient_id' => (string)$inRecipe]));
 
