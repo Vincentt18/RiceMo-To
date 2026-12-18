@@ -51,6 +51,8 @@
   const SOUND_KEY = 'riceMotoAdminAlertSound';
   let timer = null;
   let loading = false;
+  // Set once the server says the session ended: further checks would only get 401 again.
+  let signedOut = false;
   let previousCounts = null;
   let audioContext = null;
 
@@ -195,11 +197,12 @@
   };
 
   const refresh = async () => {
-    if (loading) return;
+    if (loading || signedOut) return;
     loading = true;
     try {
       const response = await fetch('/api/admin/notifications.php', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
       if (response.status === 401) {
+        signedOut = true;
         window.clearInterval(timer);
         updated.textContent = 'Signed out. Reload to sign in again.';
         return;
