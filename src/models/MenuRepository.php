@@ -31,10 +31,18 @@ final class MenuRepository
         return "({$alias}.sold_out_until IS NULL OR {$alias}.sold_out_until <= NOW())";
     }
 
+    /** Days of sales that decide the menu's order (best sellers first). */
+    public const BEST_SELLER_DAYS = 30;
+
+    /**
+     * The customer menu: dishes that can be ordered first, best sellers of the last
+     * BEST_SELLER_DAYS days (sold_recently, cancelled orders not counted) at the top, then featured
+     * dishes, then the rest in the order they were added. With no sales yet it is featured first.
+     */
     public function all(): array
     {
         return $this->pdo->query(
-            'SELECT m.id,m.name,m.slug,m.description,m.image_url,m.price,m.is_featured,
+            'SELECT m.id,m.name,m.slug,m.description,m.image_url,m.price,m.is_featured,COALESCE(s.sold,0) AS sold_recently,
                     CASE WHEN m.is_available=1
                       AND ' . self::notSoldOutSql('m') . '
                       AND EXISTS (SELECT 1 FROM recipes r WHERE r.menu_item_id=m.id)
@@ -45,13 +53,19 @@ final class MenuRepository
                       )
                     THEN 1 ELSE 0 END AS is_available,c.name AS category
              FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id
+             LEFT JOIN (
+               SELECT oi.menu_item_id, SUM(oi.quantity) AS sold
+               FROM order_items oi JOIN orders o ON o.id=oi.order_id
+               WHERE o.status<>\'cancelled\' AND o.created_at >= NOW() - INTERVAL ' . self::BEST_SELLER_DAYS . ' DAY
+               GROUP BY oi.menu_item_id
+             ) s ON s.menu_item_id=m.id
              WHERE m.is_available=0
                 OR NOT EXISTS (
                   SELECT 1 FROM recipes r JOIN ingredients i ON i.id=r.ingredient_id
                   WHERE r.menu_item_id=m.id
                     AND (i.quantity<r.quantity OR (i.low_stock_threshold>0 AND i.quantity<=i.low_stock_threshold))
                 )
-             ORDER BY m.is_featured DESC,m.id'
+             ORDER BY is_available DESC,sold_recently DESC,m.is_featured DESC,m.id'
         )->fetchAll();
     }
 

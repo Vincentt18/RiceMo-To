@@ -132,9 +132,25 @@
   };
 
   const cardDescription = (card) => card.textContent.toLowerCase();
+  // On phones the pills are one row that scrolls sideways (site-sections.css): keep the chosen
+  // pill in view, and drop the fade at the right edge once the row is scrolled to its end.
+  const pillRow = document.querySelector('[data-filters]');
+  const markPillRowEnd = () => {
+    if (!pillRow) return;
+    pillRow.classList.toggle('is-scrolled-end', pillRow.scrollLeft + pillRow.clientWidth >= pillRow.scrollWidth - 4);
+  };
+  pillRow?.addEventListener('scroll', markPillRowEnd, { passive: true });
+  window.addEventListener('resize', markPillRowEnd);
+  markPillRowEnd();
+
   document.querySelectorAll('[data-filter]').forEach((button) => button.addEventListener('click', () => {
     active = button.dataset.filter === 'all' ? 'all' : button.textContent.trim();
     document.querySelectorAll('[data-filter]').forEach((pill) => pill.classList.toggle('active', pill === button));
+    if (pillRow && pillRow.scrollWidth > pillRow.clientWidth) {
+      const offset = button.getBoundingClientRect().left - pillRow.getBoundingClientRect().left;
+      const left = pillRow.scrollLeft + offset - (pillRow.clientWidth - button.offsetWidth) / 2;
+      pillRow.scrollTo({ left: Math.max(0, left), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     filter();
     if (search?.value.trim()) updateSuggestions();
   }));

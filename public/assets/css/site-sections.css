@@ -974,6 +974,53 @@ html {
   outline-offset: 3px;
 }
 
+/* "Best seller" on the top dishes of the last 30 days (index.php). */
+.home-page #menu .menu-best-seller {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 9999px;
+  background: #f59e0b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  color: #18181b;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+/* Phones: the category pills sit on one row that scrolls sideways (menu.js keeps the chosen one
+   in view), so the dishes start sooner. The row runs to the screen edges and fades at the right. */
+@media (max-width: 639px) {
+  .home-page #menu .menu-tools[data-filters] {
+    flex-wrap: nowrap;
+    margin-right: -1.25rem;
+    margin-left: -1.25rem;
+    padding: 0.4rem 1.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 1.25rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+
+  .home-page #menu .menu-tools[data-filters]::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-page #menu .menu-tools[data-filters].is-scrolled-end {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .home-page #menu .filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}
+
 /* "See full menu": the homepage shows the first few dishes until it is pressed (menu.js). */
 .home-page #menu .menu-more {
   display: flex;

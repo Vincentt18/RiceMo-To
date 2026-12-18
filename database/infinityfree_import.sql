@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-18 13:56).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-18 23:52).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -348,7 +348,7 @@ FROM (
  SELECT 'Steak & Fries Platter' name,'steak-fries-platter' slug,'Pan-seared beef steak with crisp fries and gravy.' description,'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=900&q=85' image_url,229.00 price,'sizzling-silog' category
  UNION ALL SELECT 'Crispy Fried Chicken Rice','fried-chicken-rice','Golden fried chicken with steamed rice and gravy.','https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=900&q=85',159.00,'chicken-pork'
  UNION ALL SELECT 'Pork BBQ Skewers','pork-bbq-skewers','Sweet grilled pork barbecue on sticks, with rice and atchara.','https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=85',169.00,'chicken-pork'
- UNION ALL SELECT 'Sweet & Sour Pork Bowl','sweet-sour-pork','Crispy pork in a tangy pineapple sauce over rice.','https://images.unsplash.com/photo-1563379926898-05f4575a45d8?auto=format&fit=crop&w=900&q=85',169.00,'chicken-pork'
+ UNION ALL SELECT 'Sweet & Sour Pork Bowl','sweet-sour-pork','Crispy pork in a tangy pineapple sauce over rice.','https://images.unsplash.com/photo-1525755662778-989d0524087e?auto=format&fit=crop&w=900&q=85',169.00,'chicken-pork'
  UNION ALL SELECT 'Adobo Fried Rice','adobo-fried-rice','Garlicky fried rice with flaked pork adobo and a fried egg.','https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=900&q=85',149.00,'chicken-pork'
  UNION ALL SELECT 'Pancit Canton','pancit-canton','Stir-fried egg noodles with chicken and vegetables.','https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=900&q=85',139.00,'chicken-pork'
  UNION ALL SELECT 'Spicy Glazed Wings','spicy-glazed-wings','Sticky chili-garlic chicken wings with rice.','https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=900&q=85',189.00,'spicy-specials'

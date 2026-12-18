@@ -90,6 +90,8 @@ test('the kitchen marks a dish sold out, and the menu stops offering it until it
   // A customer sees it as sold out and can't add it.
   const visitor = await browser.newPage();
   await visitor.goto(url('/index.php'));
+  // Sold-out dishes go to the end of the menu, past the first few shown.
+  await visitor.locator('[data-menu-more-toggle]').click();
   const card = visitor.locator('article.food-card[data-name="tapsilog supreme"]');
   await expect(card.getByText('Sold out')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Unavailable' })).toBeDisabled();
@@ -124,6 +126,17 @@ test('on a phone the menu shows a few dishes until "See full menu" is pressed', 
   await expect(toggle).toHaveText('Show less');
   await toggle.click();
   await expect(cards.filter({ visible: true })).toHaveCount(4);
+
+  // The category pills are one row that scrolls sideways; the chosen one is scrolled into view.
+  const pillRow = page.locator('[data-filters]');
+  const pillTops = await page.locator('[data-filter]').evaluateAll((pills) => [...new Set(pills.map((pill) => Math.round(pill.getBoundingClientRect().top)))]);
+  expect(pillTops).toHaveLength(1);
+  expect(await pillRow.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+  const lastPill = page.locator('[data-filter]').last();
+  await lastPill.click();
+  await expect.poll(() => pillRow.evaluate((row) => row.scrollLeft)).toBeGreaterThan(0);
+  await expect(lastPill).toBeInViewport();
+  await page.locator('[data-filter="all"]').click();
 
   // A category or a search shows every match, without the button.
   await page.locator('[data-filter]').filter({ hasText: 'Chicken & Pork Bowls' }).click();
