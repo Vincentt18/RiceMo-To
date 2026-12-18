@@ -73,7 +73,7 @@ $link = static fn (array $changes): string => '/staff/print-bill.php?' . http_bu
       <div><dt>Change</dt><dd>₱<?= h(Money::display($cash['change'])) ?></dd></div>
     <?php endif; ?>
   </dl>
-  <p class="ticket-payment"><?= $bill['settled'] ? 'PAID · Cash' : 'NOT YET PAID · Please pay at the counter' ?></p>
+  <p class="ticket-payment"><?= $bill['settled'] ? h('PAID · ' . $bill['payment_label']) : 'NOT YET PAID · Please pay at the counter' ?></p>
   <p class="ticket-disclaimer">BILL – NOT AN OFFICIAL RECEIPT</p>
   <p class="ticket-thanks">Thank you! Salamat po!</p>
   <p class="ticket-printed">Printed <?= h((new DateTimeImmutable())->format('M j, g:i A')) ?> · <?= h($user['name'] ?? '') ?></p>

@@ -94,8 +94,10 @@ final class OrderService
             $total = (string)$quote['total'];
 
             $paymentStatus = $payment === 'sandbox' && $sandboxEnabled ? 'paid' : 'unpaid';
+            // A POS sale is paid on the spot, in cash or by GCash (pos_payment).
+            $counter = null;
             if (!$isCustomer && !empty($data['pos_cash'])) {
-                $this->assertCashCoversTotal($data['cash_received'] ?? null, $payment, $total);
+                $counter = $this->counterPayment($data, $payment, $total);
                 $paymentStatus = 'paid';
             }
 
@@ -104,6 +106,10 @@ final class OrderService
                 'order_type' => $type, 'payment_method' => $payment, 'payment_status' => $paymentStatus,
                 'customer_name' => $name, 'customer_phone' => $phone, 'delivery_route_json' => $routeJson, 'notes' => $notes,
             ], $userId, false);
+            if ($counter !== null) {
+                $this->pdo->prepare('UPDATE orders SET paid_via=?,paid_at=NOW(),counter_reference=? WHERE id=?')
+                    ->execute([$counter['via'], $counter['reference'], $created['order_id']]);
+            }
             $this->log($userId, 'order_created', $created['order_id']);
             if ($isCustomer) {
                 record_policy_acceptance($this->pdo, $userId, 'checkout', $created['order_id']);
@@ -367,6 +373,26 @@ final class OrderService
             throw new InvalidArgumentException('Combined delivery instructions and kitchen notes must be 500 characters or fewer');
         }
         return $saved;
+    }
+
+    /**
+     * How a POS sale was paid (CounterPayment): cash must cover the total; GCash may carry the
+     * reference number from the customer's GCash message.
+     *
+     * @param array<string, mixed> $data
+     * @return array{via:string, reference:?string}
+     */
+    private function counterPayment(array $data, string $payment, string $total): array
+    {
+        $method = CounterPayment::method($data['pos_payment'] ?? null);
+        if ($payment !== 'cod') {
+            throw new InvalidArgumentException('A counter sale is paid in cash or by GCash.');
+        }
+        if ($method === CounterPayment::CASH) {
+            $this->assertCashCoversTotal($data['cash_received'] ?? null, $payment, $total);
+            return ['via' => CounterPayment::CASH, 'reference' => null];
+        }
+        return ['via' => CounterPayment::GCASH, 'reference' => CounterPayment::reference($data['payment_reference'] ?? null)];
     }
 
     /** Counter (POS) sale paid in cash: the cash handed over must cover the total. */

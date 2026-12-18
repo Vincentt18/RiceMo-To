@@ -58,7 +58,7 @@ final class MenuRepository
     public function availableForSale(): array
     {
         return $this->pdo->query(
-            'SELECT m.id,m.name,m.price
+            'SELECT m.id,m.slug,m.name,m.price
              FROM menu_items m
              WHERE m.is_available=1
                AND ' . self::notSoldOutSql('m') . '

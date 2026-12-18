@@ -13,9 +13,9 @@ final class DashboardService
 {
     private const ACTIVE_STATUSES = "'pending','confirmed','preparing','ready','out_for_delivery'";
     private const REVENUE = "payment_status='paid' AND status<>'cancelled'";
-    /** Completed cash-on-delivery orders whose rider has not handed the cash over yet. */
+    /** Completed cash-on-delivery orders whose rider has not handed the cash over yet (not ones paid at the counter). */
     private const UNREMITTED_COD = "FROM orders o JOIN delivery_proofs p ON p.order_id=o.id
-        WHERE o.payment_method='cod' AND o.status='completed' AND p.cod_remitted_at IS NULL";
+        WHERE o.payment_method='cod' AND o.paid_via IS NULL AND o.status='completed' AND p.cod_remitted_at IS NULL";
 
     public function __construct(private PDO $pdo)
     {
@@ -51,7 +51,7 @@ final class DashboardService
                 WHERE payment_method='online' AND payment_status='paid' AND status='cancelled' ORDER BY cancelled_at")->fetchAll(),
             'pendingRemittances' => $this->pdo->query("SELECT o.id,o.order_number,o.total,o.completed_at,r.name AS rider_name
                 FROM orders o JOIN delivery_proofs p ON p.order_id=o.id JOIN users r ON r.id=p.rider_id
-                WHERE o.payment_method='cod' AND o.status='completed' AND p.cod_remitted_at IS NULL
+                WHERE o.payment_method='cod' AND o.paid_via IS NULL AND o.status='completed' AND p.cod_remitted_at IS NULL
                 ORDER BY o.completed_at")->fetchAll(),
         ];
     }

@@ -99,7 +99,9 @@ final class OrderPrintService
     public static function paymentLabel(array $order): string
     {
         $method = match ((string)$order['payment_method']) {
-            'cod' => !empty($order['table_session_id']) ? 'Table bill, pay at the counter' : ($order['order_type'] === 'delivery' ? 'Cash on delivery' : 'Cash'),
+            // Paid at the counter (POS or a settled table bill): Cash or GCash, with its reference.
+            'cod' => !empty($order['paid_via']) ? CounterPayment::label($order)
+                : (!empty($order['table_session_id']) ? 'Table bill, pay at the counter' : ($order['order_type'] === 'delivery' ? 'Cash on delivery' : 'Cash')),
             'online' => 'Online' . (!empty($order['paid_via']) ? ' (' . (PayMongoService::methodLabel((string)$order['paid_via'])) . ')' : ''),
             default => ucfirst((string)$order['payment_method']),
         };

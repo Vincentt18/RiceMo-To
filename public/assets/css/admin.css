@@ -4054,6 +4054,130 @@
   font: inherit;
 }
 
+.pos-table-actions select {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.6rem;
+  background: #fff;
+  font: inherit;
+}
+
+/* Quick POS → menu cards: tap to add plain, or "+ Extras" for add-ons and spice */
+.pos-item {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pos-item > [data-pos-item] {
+  height: 100%;
+}
+
+.pos-item-extras {
+  justify-self: start;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 99px;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pos-item-extras:hover,
+.pos-item-extras:focus-visible {
+  border-color: #f59e0b;
+}
+
+.pos-cart-options {
+  display: block;
+  color: #71717a;
+  font-size: 0.75rem;
+}
+
+/* Quick POS → payment: Cash or GCash */
+.pos-pay {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.pos-pay legend {
+  width: 100%;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pos-pay label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 99px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-pay label:has(input:checked) {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+/* .form-field and the add-on list set display, which would beat the hidden attribute */
+.form-field[hidden],
+.pos-extras-group[hidden] {
+  display: none;
+}
+
+/* Quick POS → extras dialog */
+.pos-extras-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+.pos-extras-group {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.pos-extras-group legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pos-extras-group label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.pos-extras-close {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border: 0;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.pos-extras-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 /* Kitchen card: the table a QR order goes to */
 .kitchen-table-badge {
   display: inline-flex;

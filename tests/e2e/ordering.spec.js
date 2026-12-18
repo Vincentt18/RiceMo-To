@@ -139,6 +139,46 @@ test('the counter prints an order slip and the kitchen prints a ticket', async (
   expect(problems).toEqual([]);
 });
 
+test('the counter sells a dish with extras and takes GCash', async ({ page }) => {
+  const problems = watchForPageErrors(page);
+  await signIn(page, 'staff');
+  await page.goto(url('/staff/pos.php'));
+
+  // "+ Extras": an add-on, a spice level and a quantity.
+  await page.locator('[data-pos-extras]').first().click();
+  const dialog = page.locator('[data-pos-extras-dialog]');
+  await expect(dialog).toBeVisible();
+  const addon = dialog.locator('[data-pos-extras-addons] input[type="checkbox"]').first();
+  const addonName = await addon.getAttribute('data-addon-name');
+  await addon.check();
+  await dialog.locator('#pos-extras-spice').selectOption('mild');
+  await dialog.locator('#pos-extras-qty').fill('2');
+  await dialog.getByRole('button', { name: 'Add to sale' }).click();
+  await expect(dialog).toBeHidden();
+  const cart = page.locator('[data-pos-cart]');
+  await expect(cart).toContainText('2 ×');
+  await expect(cart).toContainText(`${addonName} · Mild`);
+
+  // GCash: no cash or change, an optional reference number.
+  await page.getByLabel('GCash', { exact: true }).check();
+  await expect(page.locator('#cash-received')).toBeHidden();
+  await expect(page.locator('[data-pos-submit]')).toHaveText('Submit GCash order');
+  await page.locator('#pos-reference').fill('1012 345 678');
+  await page.locator('[data-pos-submit]').click();
+  await expect(page.locator('[data-pos-message]')).toContainText('paid by GCash and sent to the kitchen');
+  const orderNumber = (await page.locator('[data-pos-message]').textContent()).match(/RM\w+/)[0];
+
+  const slip = await page.request.get(url(`/staff/print-order.php?order=${orderNumber}&copy=slip`));
+  const slipText = await slip.text();
+  expect(slipText).toContain('GCash · Ref 1012345678');
+  expect(slipText).toContain(addonName);
+
+  await page.goto(url('/staff/kitchen-board.php'));
+  const card = page.locator('article.kitchen-order-card').filter({ has: page.locator('.kitchen-order-number', { hasText: orderNumber }) });
+  await expect(card).toContainText('GCASH · PAID');
+  expect(problems).toEqual([]);
+});
+
 test('with auto-print on, confirming an order prints its kitchen ticket once', async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => { window.top.printed = [...(window.top.printed || []), document.title]; };

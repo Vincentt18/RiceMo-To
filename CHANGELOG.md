@@ -1,5 +1,15 @@
 # Rice Mo’To UI changelog
 
+## POS add-ons and GCash at the counter (2026-12-18)
+
+**For the counter.** **Quick POS** can now sell dishes with extras and take GCash.
+- **+ Extras** under a dish opens a box to choose add-ons (such as *Fried Egg*), a spice level and a quantity. The prices match the online menu, and sold-out add-ons don't appear. Tapping the dish itself still adds it plain.
+- **Cash or GCash.** Choose **GCash** when the customer pays by GCash: there is no cash or change to enter, only the **GCash reference number** (optional) from the customer's receipt. Check that the money arrived in the store's GCash first. The order slip prints *GCash · Ref …*, and the kitchen card says *GCASH · PAID*.
+- **Open tables** can settle a table's bill by GCash too: pick *GCash* next to **Settle**. The printed bill says *PAID · GCash*.
+- **Reports** list *GCash at the counter* separately from cash, in the payment breakdown and the Excel export.
+- **Rider cash.** A delivery paid at the counter (by cash or GCash) is no longer counted as cash the rider must hand over, on the dashboard, the rider's history or the remittance list.
+- Run the new migration `20261218_add_counter_payment_reference.sql` on the live database.
+
 ## Cashier and cook roles (2026-12-15)
 
 **For the owner.** On **Admin → Team**, a team member can now be a **Cashier** or a **Cook**, as well as *Staff* (kitchen and counter, as before), *Rider* or *Admin*. Existing staff accounts keep doing everything until you change them.

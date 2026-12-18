@@ -10,7 +10,9 @@ const PERIOD_NAMES = { today: 'today', week: 'in the last 7 days', month: 'in th
 const historyCard = (order) => {
   let paymentLabel = 'Paid online';
   let paymentClass = 'is-online';
-  if (order.payment_method === 'cod') {
+  if (order.payment_method === 'cod' && order.paid_via) {
+    paymentLabel = 'Paid at the counter';
+  } else if (order.payment_method === 'cod') {
     paymentLabel = order.cod_remitted_at ? `Cash remitted ${formatDateTime(order.cod_remitted_at)}` : 'Cash to remit';
     paymentClass = order.cod_remitted_at ? 'is-remitted' : 'is-pending';
   }

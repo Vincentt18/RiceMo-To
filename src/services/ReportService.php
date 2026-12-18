@@ -150,7 +150,9 @@ final class ReportService
     public const SALE = "o.payment_status='paid' AND o.status<>'cancelled'";
     public const RANGE = 'o.created_at>=? AND o.created_at<?';
     public const ORDER_TYPES = ['delivery' => 'Delivery', 'takeout' => 'Pickup', 'dine_in' => 'Dine-in'];
-    public const PAYMENT_METHODS = ['cod' => 'Cash', 'online' => 'Online (GCash, Maya, card)', 'sandbox' => 'Online (demo)'];
+    public const PAYMENT_METHODS = ['cod' => 'Cash', 'gcash_counter' => 'GCash at the counter', 'online' => 'Online (GCash, Maya, card)', 'sandbox' => 'Online (demo)'];
+    /** The payment type of an order for reports: a counter GCash payment (CounterPayment) is kept apart from cash. */
+    private const PAYMENT_KEY = "CASE WHEN o.payment_method='cod' AND o.paid_via='gcash' THEN 'gcash_counter' ELSE o.payment_method END";
 
     public function __construct(private PDO $pdo) {}
 
@@ -325,9 +327,10 @@ final class ReportService
             'payment_method' => self::PAYMENT_METHODS,
             default => throw new InvalidArgumentException('Unknown breakdown'),
         };
+        $group = $column === 'payment_method' ? self::PAYMENT_KEY : "o.$column";
         $stmt = $this->pdo->prepare(
-            "SELECT o.$column AS k, COUNT(*) AS orders, COALESCE(SUM(o.total),0) AS net
-             FROM orders o WHERE " . self::SALE . ' AND ' . self::RANGE . " GROUP BY o.$column"
+            "SELECT $group AS k, COUNT(*) AS orders, COALESCE(SUM(o.total),0) AS net
+             FROM orders o WHERE " . self::SALE . ' AND ' . self::RANGE . ' GROUP BY k'
         );
         $stmt->execute($this->range($period));
         $found = [];
@@ -370,7 +373,7 @@ final class ReportService
     public function salesOrders(ReportPeriod $period, int $limit = 20000): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT o.order_number, o.created_at, o.order_type, o.payment_method, o.status, o.subtotal, o.discount,
+            'SELECT o.order_number, o.created_at, o.order_type, ' . self::PAYMENT_KEY . ' AS payment_method, o.status, o.subtotal, o.discount,
                     o.delivery_fee, o.total, o.promo_code
              FROM orders o WHERE ' . self::SALE . ' AND ' . self::RANGE . ' ORDER BY o.created_at, o.id LIMIT ' . max(1, $limit)
         );

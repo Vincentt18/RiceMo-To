@@ -13,7 +13,7 @@ try {
     if ($user['role'] === 'customer') { $where = 'WHERE o.user_id=?'; $params[] = $user['id']; }
     elseif ($user['role'] === 'rider') { $where = "WHERE o.rider_id=? AND o.status='out_for_delivery'"; $params[] = $user['id']; }
     else { $where = "WHERE o.status NOT IN ('completed','cancelled')"; }
-    $stmt = db()->prepare("SELECT o.id,o.order_number,o.status,o.order_type,o.confirmed_at,o.kitchen_ticket_printed_at,o.rider_id,o.total,o.payment_method,o.payment_status,o.customer_name,o.customer_phone,o.delivery_address,o.delivery_lat,o.delivery_lng,o.delivery_distance_km,o.delivery_route_json,o.created_at,o.completed_at,u.name AS rider_name,dt.label AS table_label FROM orders o LEFT JOIN users u ON u.id=o.rider_id LEFT JOIN table_sessions ts ON ts.id=o.table_session_id LEFT JOIN dining_tables dt ON dt.id=ts.table_id $where ORDER BY o.created_at DESC LIMIT 100");
+    $stmt = db()->prepare("SELECT o.id,o.order_number,o.status,o.order_type,o.confirmed_at,o.kitchen_ticket_printed_at,o.rider_id,o.total,o.payment_method,o.payment_status,o.paid_via,o.customer_name,o.customer_phone,o.delivery_address,o.delivery_lat,o.delivery_lng,o.delivery_distance_km,o.delivery_route_json,o.created_at,o.completed_at,u.name AS rider_name,dt.label AS table_label FROM orders o LEFT JOIN users u ON u.id=o.rider_id LEFT JOIN table_sessions ts ON ts.id=o.table_session_id LEFT JOIN dining_tables dt ON dt.id=ts.table_id $where ORDER BY o.created_at DESC LIMIT 100");
     $stmt->execute($params);
     $orders = $stmt->fetchAll();
     if ($orders) {

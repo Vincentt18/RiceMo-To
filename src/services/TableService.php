@@ -239,15 +239,18 @@ final class TableService
     }
 
     /**
-     * The counter takes the table's cash payment: every unpaid order on the bill is marked paid and
-     * the bill is closed, so the next diners at the table start a new one. Orders still waiting in
-     * New must be accepted or cancelled first.
+     * The counter takes the table's payment, in cash or by GCash (CounterPayment): every unpaid
+     * order on the bill is marked paid and the bill is closed, so the next diners at the table start
+     * a new one. Cash must cover the bill; GCash may carry the reference number. Orders still
+     * waiting in New must be accepted or cancelled first.
      *
-     * @return array{table_label:string, total:string, cash:string, change:string, order_numbers:list<string>}
+     * @return array{table_label:string, method:string, total:string, cash:string, change:string, order_numbers:list<string>}
      */
-    public function settle(int $actorId, int $sessionId, mixed $cashReceived): array
+    public function settle(int $actorId, int $sessionId, mixed $cashReceived, mixed $method = null, mixed $reference = null): array
     {
-        return Transaction::run($this->pdo, function () use ($actorId, $sessionId, $cashReceived): array {
+        $method = CounterPayment::method($method);
+        $reference = $method === CounterPayment::GCASH ? CounterPayment::reference($reference) : null;
+        return Transaction::run($this->pdo, function () use ($actorId, $sessionId, $cashReceived, $method, $reference): array {
             $stmt = $this->pdo->prepare('SELECT s.id,s.closed_at,t.label FROM table_sessions s JOIN dining_tables t ON t.id=s.table_id WHERE s.id=? FOR UPDATE');
             $stmt->execute([$sessionId]);
             $session = $stmt->fetch();
@@ -265,7 +268,7 @@ final class TableService
             }
             $dueCents = self::dueCents($rows);
             $cashCents = $dueCents;
-            if ($dueCents > 0) {
+            if ($dueCents > 0 && $method === CounterPayment::CASH) {
                 if (!is_string($cashReceived) && !is_int($cashReceived) && !is_float($cashReceived)) {
                     throw new InvalidFieldException('cash_received', 'Enter the cash received.');
                 }
@@ -279,15 +282,15 @@ final class TableService
                 }
             }
             $this->pdo->prepare(
-                "UPDATE orders SET payment_status='paid',paid_at=NOW() WHERE table_session_id=? AND status<>'cancelled' AND payment_status='unpaid'"
-            )->execute([$sessionId]);
+                "UPDATE orders SET payment_status='paid',paid_at=NOW(),paid_via=?,counter_reference=? WHERE table_session_id=? AND status<>'cancelled' AND payment_status='unpaid'"
+            )->execute([$method, $reference, $sessionId]);
             $this->pdo->prepare('UPDATE table_sessions SET closed_at=NOW(),closed_by=? WHERE id=?')->execute([$actorId, $sessionId]);
             $numbers = array_values(array_map(static fn (array $row): string => (string)$row['order_number'], array_filter($rows, static fn (array $row): bool => $row['status'] !== 'cancelled')));
             AuditLog::record($this->pdo, $actorId, 'table_bill_settled', 'table_session', $sessionId, [
-                'table' => (string)$session['label'], 'total' => Money::fromCents($dueCents), 'orders' => $numbers,
+                'table' => (string)$session['label'], 'total' => Money::fromCents($dueCents), 'orders' => $numbers, 'method' => $method,
             ]);
             return [
-                'table_label' => (string)$session['label'], 'total' => Money::fromCents($dueCents),
+                'table_label' => (string)$session['label'], 'method' => $method, 'reference' => $reference, 'total' => Money::fromCents($dueCents),
                 'cash' => Money::fromCents($cashCents), 'change' => Money::fromCents($cashCents - $dueCents),
                 'order_numbers' => $numbers,
             ];
@@ -308,7 +311,7 @@ final class TableService
         if (!$session) {
             return null;
         }
-        $orders = $this->pdo->prepare("SELECT id,order_number,customer_name,status,payment_status,total FROM orders WHERE table_session_id=? AND status<>'cancelled' ORDER BY id");
+        $orders = $this->pdo->prepare("SELECT id,order_number,customer_name,status,payment_status,paid_via,counter_reference,total FROM orders WHERE table_session_id=? AND status<>'cancelled' ORDER BY id");
         $orders->execute([$sessionId]);
         $rows = $orders->fetchAll();
         $items = $this->pdo->prepare('SELECT item_name,quantity,line_total,options_json FROM order_items WHERE order_id=? ORDER BY id');
@@ -326,6 +329,8 @@ final class TableService
         return [
             'session' => $session, 'orders' => $rows, 'store' => $store,
             'total' => Money::fromCents($totalCents), 'settled' => $session['closed_at'] !== null,
+            // How it was paid ("Cash", "GCash · Ref …"), from the orders settled with the bill.
+            'payment_label' => $session['closed_at'] !== null && $rows ? CounterPayment::label($rows[count($rows) - 1]) : null,
         ];
     }
 

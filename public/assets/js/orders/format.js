@@ -43,6 +43,7 @@ export const paymentLabel = (order) => {
   if (order.payment_method === 'online') {
     return { paid: 'Paid online', refunded: 'Paid online · refunded' }[order.payment_status] || 'Online · waiting for payment';
   }
+  if (order.payment_method === 'cod' && order.paid_via === 'gcash') return 'GCash at the counter';
   return ({ cod: 'Cash', sandbox: 'Demo payment' }[order.payment_method] || titleCase(order.payment_method || 'unknown'));
 };
 

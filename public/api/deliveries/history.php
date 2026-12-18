@@ -30,7 +30,7 @@ $dispatchedAt = "(SELECT MAX(h.created_at) FROM order_status_history h WHERE h.o
 try {
     $pdo = db();
     $deliveriesStmt = $pdo->prepare(
-        "SELECT o.id,o.order_number,o.customer_name,o.delivery_address,o.total,o.payment_method,o.completed_at,p.cod_remitted_at,(p.image_path<>'') AS has_photo,
+        "SELECT o.id,o.order_number,o.customer_name,o.delivery_address,o.total,o.payment_method,o.paid_via,o.completed_at,p.cod_remitted_at,(p.image_path<>'') AS has_photo,
                 $dispatchedAt AS dispatched_at,
                 (SELECT COALESCE(SUM(oi.quantity),0) FROM order_items oi WHERE oi.order_id=o.id) AS item_count
          FROM orders o
@@ -57,7 +57,7 @@ try {
     $summaryStmt = $pdo->prepare(
         "SELECT COUNT(*) AS completed_count,
                 AVG(TIMESTAMPDIFF(MINUTE, $dispatchedAt, o.completed_at)) AS avg_minutes,
-                COALESCE(SUM(CASE WHEN o.payment_method='cod' THEN o.total ELSE 0 END),0) AS cash_collected
+                COALESCE(SUM(CASE WHEN o.payment_method='cod' AND o.paid_via IS NULL THEN o.total ELSE 0 END),0) AS cash_collected
          FROM orders o
          JOIN delivery_proofs p ON p.order_id=o.id AND p.rider_id=o.rider_id
          WHERE $where"
@@ -70,7 +70,7 @@ try {
         "SELECT COALESCE(SUM(o.total),0) AS cod_due, COUNT(*) AS cod_due_count
          FROM orders o
          JOIN delivery_proofs p ON p.order_id=o.id AND p.rider_id=o.rider_id
-         WHERE o.rider_id=? AND o.order_type='delivery' AND o.status='completed' AND o.payment_method='cod' AND p.cod_remitted_at IS NULL"
+         WHERE o.rider_id=? AND o.order_type='delivery' AND o.status='completed' AND o.payment_method='cod' AND o.paid_via IS NULL AND p.cod_remitted_at IS NULL"
     );
     $dueStmt->execute([$riderId]);
     $due = $dueStmt->fetch() ?: [];

@@ -63,7 +63,7 @@ function admin_notifications(PDO $pdo, string $role): array
                 'title' => $plural($lowStock, 'ingredient', 'ingredients') . ' low on stock',
                 'detail' => 'Restock before they run out.', 'href' => '/admin/inventory.php'];
         }
-        $cod = $pdo->query("SELECT COUNT(*) AS n, COALESCE(SUM(o.total),0) AS total FROM orders o JOIN delivery_proofs p ON p.order_id=o.id WHERE o.payment_method='cod' AND o.status='completed' AND p.cod_remitted_at IS NULL")->fetch() ?: [];
+        $cod = $pdo->query("SELECT COUNT(*) AS n, COALESCE(SUM(o.total),0) AS total FROM orders o JOIN delivery_proofs p ON p.order_id=o.id WHERE o.payment_method='cod' AND o.paid_via IS NULL AND o.status='completed' AND p.cod_remitted_at IS NULL")->fetch() ?: [];
         $codCount = (int)($cod['n'] ?? 0);
         if ($codCount > 0) {
             $alerts[] = ['key' => 'cod', 'level' => 'info', 'count' => $codCount,

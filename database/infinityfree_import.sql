@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-15 12:04).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-18 12:40).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -185,6 +185,7 @@ CREATE TABLE IF NOT EXISTS orders (
   payment_reference VARCHAR(64) NULL,
   paid_via VARCHAR(20) NULL,
   paid_at DATETIME NULL,
+  counter_reference VARCHAR(40) NULL,
   subtotal DECIMAL(10,2) NOT NULL,
   discount DECIMAL(10,2) NOT NULL DEFAULT 0,
   delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0,

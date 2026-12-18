@@ -170,6 +170,7 @@ function init(config, columns) {
   function paymentText(order) {
     // A QR table order is paid with the rest of the table's bill at the counter.
     if (order.table_label && order.payment_status !== 'paid') return 'TABLE BILL · PAY AT COUNTER';
+    if (order.payment_method === 'cod' && order.paid_via === 'gcash') return 'GCASH · PAID';
     if (order.payment_method === 'cod') return order.payment_status === 'paid' ? 'CASH · PAID' : 'CASH';
     if (order.payment_method === 'online') return order.payment_status === 'paid' ? 'ONLINE · PAID' : order.payment_status === 'refunded' ? 'ONLINE · REFUNDED' : 'ONLINE · AWAITING PAYMENT';
     return String(order.payment_method || '').toUpperCase();

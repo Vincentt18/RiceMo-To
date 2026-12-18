@@ -182,6 +182,7 @@ CREATE TABLE orders (
   payment_reference VARCHAR(64) NULL,
   paid_via VARCHAR(20) NULL,
   paid_at DATETIME NULL,
+  counter_reference VARCHAR(40) NULL,
   subtotal DECIMAL(10,2) NOT NULL,
   discount DECIMAL(10,2) NOT NULL DEFAULT 0,
   delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 0,
