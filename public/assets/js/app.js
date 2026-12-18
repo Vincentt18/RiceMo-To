@@ -303,6 +303,19 @@
     cartLines.innerHTML = `${items.length ? linesMarkup : emptyCartMarkup}${undoMarkup}`;
     populatePopularItems();
   };
+  // Sticky cart bar on phones (cart-drawer.php, cart-dialog.css): shown once the cart has items.
+  const cartBar = document.querySelector('[data-cart-bar]');
+  const syncCartBar = (count) => {
+    if (!cartBar) return;
+    const items = readCart();
+    const total = items.reduce((sum, item) => sum + ((Number(item.price) || 0) + (item.addons || []).reduce((extra, addon) => extra + (Number(addon.price) || 0), 0)) * (Number(item.quantity) || 0), 0);
+    const label = `${count} ${count === 1 ? 'item' : 'items'}`;
+    cartBar.hidden = count < 1;
+    document.documentElement.classList.toggle('has-cart-bar', count > 0);
+    cartBar.querySelector('[data-cart-bar-count]').textContent = label;
+    cartBar.querySelector('[data-cart-bar-total]').textContent = formatPrice(total);
+    cartBar.querySelector('[data-cart-bar-open]').setAttribute('aria-label', `View cart, ${label}, ${formatPrice(total)}`);
+  };
   const syncCount = () => {
     const count = readCart().reduce((sum, item) => sum + Number(item.quantity || 0), 0);
     document.querySelectorAll('[data-cart-count]').forEach((el) => {
@@ -313,6 +326,7 @@
       button.setAttribute('aria-label', `Open cart, ${count} ${count === 1 ? 'item' : 'items'}`);
     });
     renderCart();
+    syncCartBar(count);
   };
   syncCount();
   window.addEventListener('riceMotoCartUpdated', syncCount);
@@ -340,6 +354,9 @@
   });
   const openCart = (event) => {
     if (!cartDrawer) return;
+    // The "added to cart" notice would cover the drawer's checkout button.
+    window.clearTimeout(noticeTimer);
+    if (cartNotice) cartNotice.hidden = true;
     window.clearTimeout(cartCloseTimer);
     cartClosing = false;
     if (window.gsap) gsap.killTweensOf(cartDrawer);
@@ -380,6 +397,7 @@
     } else finish();
   };
   document.querySelector('[data-cart-open]')?.addEventListener('click', openCart);
+  document.querySelector('[data-cart-bar-open]')?.addEventListener('click', openCart);
   document.querySelector('[data-cart-close]')?.addEventListener('click', () => closeCart());
   cartScrim?.addEventListener('click', () => closeCart());
   const browseMenu = (link, event) => {

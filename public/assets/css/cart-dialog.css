@@ -618,3 +618,122 @@
     animation: none;
   }
 }
+
+/* Sticky cart bar (phones): item count, total and Checkout, pinned to the bottom once the cart has
+   something in it (app.js adds .has-cart-bar to <html>). Sits under the chat button, notices and
+   the cart drawer, and lifts the chat button above itself. */
+.cart-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .cart-bar:not([hidden]) {
+    position: fixed;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    z-index: 998;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 60px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 18px;
+    background: #18181b;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    color: #fff;
+    animation: cart-bar-in 220ms ease-out;
+  }
+
+  .cart-bar-summary {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.4rem 0.5rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .cart-bar-summary svg {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: #fbbf24;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .cart-bar-text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .cart-bar-text span {
+    color: #d4d4d8;
+    font-size: 0.78rem;
+  }
+
+  .cart-bar-text b {
+    font-size: 1.05rem;
+  }
+
+  .cart-bar-checkout {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 48px;
+    padding: 0 1.25rem;
+    border-radius: 13px;
+    background: #f59e0b;
+    color: #18181b;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .cart-bar-summary:focus-visible,
+  .cart-bar-checkout:focus-visible {
+    outline: 2px solid #fbbf24;
+    outline-offset: 2px;
+  }
+
+  /* Room for the bar: page end, chat button and its panel, and the "added to cart" notice. */
+  html.has-cart-bar body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.has-cart-bar .chat-widget .chat-toggle {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html.has-cart-bar .chat-widget .chat-panel {
+    bottom: calc(156px + env(safe-area-inset-bottom, 0px));
+    height: min(420px, calc(100dvh - 180px));
+    min-height: min(260px, calc(100dvh - 180px));
+  }
+
+  /* Above the chat button, which now sits on top of the bar. */
+  html.has-cart-bar .cart-added-notice {
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@keyframes cart-bar-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-bar:not([hidden]) {
+    animation: none;
+  }
+}

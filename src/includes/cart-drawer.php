@@ -1,4 +1,15 @@
 <div class="cart-added-notice" data-cart-added role="status" aria-live="polite" hidden></div>
+<?php // Phones only (cart-dialog.css), once the cart has something in it (app.js), and only where people
+// shop: the menu and My orders (Order again). Not on sign-in, account, legal or checkout pages.
+if (in_array((string)($_SERVER['SCRIPT_NAME'] ?? ''), ['/index.php', '/customer/orders.php'], true)): ?>
+<div class="cart-bar" data-cart-bar hidden>
+  <button class="cart-bar-summary" type="button" data-cart-bar-open aria-label="View cart">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2"/><circle cx="9.5" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>
+    <span class="cart-bar-text"><span data-cart-bar-count>0 items</span><b data-cart-bar-total>₱0.00</b></span>
+  </button>
+  <a class="cart-bar-checkout" href="/customer/checkout.php">Checkout <span aria-hidden="true">→</span></a>
+</div>
+<?php endif; ?>
 <div class="cart-scrim" data-cart-scrim></div>
 <aside class="cart-drawer is-empty" data-cart-drawer role="dialog" aria-modal="true" aria-labelledby="cart-title" aria-hidden="true">
   <div class="flex items-center justify-between border-b border-zinc-200 p-5" data-cart-header><div><p class="text-xs font-bold uppercase tracking-widest text-amber-700">Ready when you are</p><h2 id="cart-title" class="mt-1 font-display text-2xl font-extrabold">Your cart <span class="cart-header-count" data-cart-item-count>0 items</span></h2></div><button class="rounded-full border border-zinc-200 px-3 py-1 text-xl" type="button" data-cart-close aria-label="Close cart">×</button></div>

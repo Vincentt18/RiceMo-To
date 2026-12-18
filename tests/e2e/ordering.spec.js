@@ -137,6 +137,43 @@ test('on a phone the menu shows a few dishes until "See full menu" is pressed', 
   expect(problems).toEqual([]);
 });
 
+test('on a phone a cart bar shows the cart and leads to checkout', async ({ page }) => {
+  const problems = watchForPageErrors(page);
+  await signIn(page, 'customer');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url('/index.php'));
+  const bar = page.locator('[data-cart-bar]');
+  await expect(bar).toBeHidden();
+
+  const add = page.locator('[data-add-item]').first();
+  await add.scrollIntoViewIfNeeded();
+  await add.click();
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('[data-cart-bar-count]')).toHaveText('1 item');
+  await expect(bar.locator('[data-cart-bar-total]')).toHaveText(/^₱\d+\.\d{2}$/);
+
+  // Tapping the summary opens the cart.
+  await bar.locator('[data-cart-bar-open]').click();
+  await expect(page.locator('[data-cart-drawer]')).toHaveAttribute('aria-hidden', 'false');
+  await page.locator('[data-cart-close]').click();
+
+  // Only where people shop: not on account or legal pages.
+  for (const path of ['/profile.php', '/privacy.php']) {
+    await page.goto(url(path));
+    await expect(page.locator('[data-cart-bar]')).toHaveCount(0);
+  }
+  await page.goto(url('/index.php'));
+
+  // Not on wide screens, and not on the checkout page it leads to.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(bar).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bar.getByRole('link', { name: /Checkout/ }).click();
+  await expect(page).toHaveURL(/\/customer\/checkout\.php/);
+  await expect(page.locator('[data-cart-bar]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('the counter prints an order slip and the kitchen prints a ticket', async ({ page }) => {
   // No print dialog in a test browser: record which page asked to print instead.
   await page.addInitScript(() => {
