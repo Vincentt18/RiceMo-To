@@ -974,6 +974,60 @@ html {
   outline-offset: 3px;
 }
 
+/* "See full menu": the homepage shows the first few dishes until it is pressed (menu.js). */
+.home-page #menu .menu-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.home-page #menu .menu-more[hidden] {
+  display: none;
+}
+
+.home-page #menu .menu-more-count {
+  margin: 0;
+  color: #71717a;
+  font-size: 0.875rem;
+}
+
+.home-page #menu .menu-more-button {
+  min-width: min(100%, 16rem);
+  padding: 0.85rem 1.5rem;
+  border: 1.5px solid #18181b;
+  border-radius: 9999px;
+  background: #fff;
+  color: #18181b;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 200ms ease,
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+/* Only with a mouse: on phones a tapped button would keep the hover look. */
+@media (hover: hover) {
+  .home-page #menu .menu-more-button:hover {
+    transform: translateY(-2px);
+    background: #18181b;
+    color: #fff;
+  }
+}
+
+.home-page #menu .menu-more-button:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .home-page #menu .menu-more-button {
+    width: 100%;
+  }
+}
+
 .home-page #menu .food-card {
   display: flex;
   min-width: 0;

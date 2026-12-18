@@ -106,6 +106,37 @@ test('the kitchen marks a dish sold out, and the menu stops offering it until it
   await kitchenContext.close();
 });
 
+test('on a phone the menu shows a few dishes until "See full menu" is pressed', async ({ page }) => {
+  const problems = watchForPageErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url('/index.php'));
+  const cards = page.locator('[data-menu-grid] .food-card');
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(4);
+  await expect(cards.filter({ visible: true })).toHaveCount(4);
+  await expect(page.locator('[data-menu-more-count]')).toHaveText(`Showing 4 of ${total} dishes`);
+
+  const toggle = page.locator('[data-menu-more-toggle]');
+  await expect(toggle).toHaveText(`See full menu (${total} dishes)`);
+  await toggle.click();
+  await expect(cards.filter({ visible: true })).toHaveCount(total);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveText('Show less');
+  await toggle.click();
+  await expect(cards.filter({ visible: true })).toHaveCount(4);
+
+  // A category or a search shows every match, without the button.
+  await page.locator('[data-filter]').filter({ hasText: 'Chicken & Pork Bowls' }).click();
+  await expect(page.locator('[data-menu-more]')).toBeHidden();
+  const inCategory = await page.locator('[data-menu-grid] .food-card[data-category="Chicken & Pork Bowls"]').count();
+  await expect(cards.filter({ visible: true })).toHaveCount(inCategory);
+  await page.locator('[data-filter="all"]').click();
+  await page.locator('[data-menu-search]').fill('salmon');
+  await expect(cards.filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator('[data-menu-more]')).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
 test('the counter prints an order slip and the kitchen prints a ticket', async ({ page }) => {
   // No print dialog in a test browser: record which page asked to print instead.
   await page.addInitScript(() => {

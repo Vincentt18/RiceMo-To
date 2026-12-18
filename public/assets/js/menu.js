@@ -8,19 +8,48 @@
   let suggestionItems = [];
   let suggestionIndex = -1;
 
+  // "See full menu": with All meals and no search, show only the first few dishes (4 on phones,
+  // 8 = two rows on wider screens) until the button is pressed. A category or a search shows
+  // every match.
+  const more = document.querySelector('[data-menu-more]');
+  const moreButton = document.querySelector('[data-menu-more-toggle]');
+  const moreCount = document.querySelector('[data-menu-more-count]');
+  const wide = window.matchMedia('(min-width: 640px)');
+  const previewSize = () => (wide.matches ? 8 : 4);
+  let expanded = false;
+
   const filter = () => {
     const query = (search?.value || '').trim().toLowerCase();
-    let visibleCount = 0;
-    cards.forEach((card) => {
+    const matches = cards.filter((card) => {
       const categoryMatches = active === 'all' || card.dataset.category === active;
       const textMatches = card.dataset.name.includes(query) || card.textContent.toLowerCase().includes(query);
-      const visible = categoryMatches && textMatches;
-      card.classList.toggle('hidden', !visible);
-      if (visible) visibleCount += 1;
+      return categoryMatches && textMatches;
     });
-    emptyState?.classList.toggle('hidden', visibleCount > 0);
+    const canShorten = active === 'all' && !query && matches.length > previewSize();
+    const limit = canShorten && !expanded ? previewSize() : matches.length;
+    cards.forEach((card) => {
+      const position = matches.indexOf(card);
+      card.classList.toggle('hidden', position === -1 || position >= limit);
+    });
+    emptyState?.classList.toggle('hidden', matches.length > 0);
     searchAllButton?.classList.toggle('hidden', active === 'all');
+    if (more && moreButton) {
+      more.hidden = !canShorten;
+      moreButton.textContent = expanded ? 'Show less' : `See full menu (${matches.length} dishes)`;
+      moreButton.setAttribute('aria-expanded', String(expanded));
+      if (moreCount) moreCount.textContent = expanded ? `Showing all ${matches.length} dishes` : `Showing ${limit} of ${matches.length} dishes`;
+    }
+    // Cards that were hidden had no position for their scroll-in animation yet.
+    window.ScrollTrigger?.refresh();
   };
+
+  moreButton?.addEventListener('click', () => {
+    expanded = !expanded;
+    filter();
+    if (!expanded) document.querySelector('#menu')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  wide.addEventListener?.('change', filter);
+  filter();
 
   const closeSuggestions = () => {
     if (!suggestions) return;

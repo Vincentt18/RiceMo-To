@@ -302,7 +302,7 @@ require __DIR__ . '/../src/includes/head.php';
     <?php if ($menuError): ?><div class="my-8 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800"><?= h($menuError) ?></div><?php elseif (!$items): ?>
       <div class="my-8 rounded-xl bg-white p-8 text-center text-zinc-600">Our menu is being prepared. Please check back soon.</div>
     <?php else: ?>
-      <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-menu-grid>
+      <div id="menu-grid" class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-menu-grid>
       <?php foreach ($items as $item): $image = $item['image_url'] ?: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85'; $customization = MenuRepository::customization((string)$item['slug']); ?>
         <article class="food-card" data-reveal data-category="<?= h($item['category'] ?? '') ?>" data-name="<?= h(mb_strtolower($item['name'])) ?>">
           <div class="relative"><img src="<?= h($image) ?>" alt="<?= h($item['name']) ?>" loading="lazy"><?php if (!(int)$item['is_available']): ?><span class="absolute left-3 top-3 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white">Sold out</span><?php endif; ?></div>
@@ -312,6 +312,11 @@ require __DIR__ . '/../src/includes/head.php';
           </div>
         </article>
       <?php endforeach; ?>
+      </div>
+      <?php /* Shown by menu.js when the menu is longer than the first few dishes, so phones don't scroll through all of it. */ ?>
+      <div class="menu-more" data-menu-more hidden>
+        <p class="menu-more-count" data-menu-more-count aria-live="polite"></p>
+        <button class="menu-more-button" type="button" data-menu-more-toggle aria-controls="menu-grid" aria-expanded="false">See full menu</button>
       </div>
       <div class="hidden mt-8 rounded-xl bg-white p-8 text-center text-zinc-600" data-menu-empty aria-live="polite">
         <p>No meals match your search and selected category.</p>
