@@ -1,5 +1,15 @@
 # Rice Mo’To UI changelog
 
+## Charts in Reports (2026-12-20)
+
+**For the owner.** **Admin → Reports** now shows charts above its tables:
+- **Sales by day** (or month): net sales as bars with paid orders as a line, and a small **average order value** chart. The day-by-day figures fold away under *Show figures by day* (they open by themselves when you print).
+- **Best sellers**: the top 10 as horizontal bars.
+- **Categories**, **By order type** and **By payment**: donuts with the total in the middle (bars when there are more than five parts).
+- **New: When are you busy?** A weekday × hour grid of paid orders, darker when busier, with the busiest hour named, for planning cook and cashier shifts.
+- **New: Estimated profit per dish.** Units sold × (menu price − food cost), from each ingredient's cost per unit (Admin → Inventory). Margins under 50% are highlighted. Dishes whose ingredients don't all have a cost yet are listed below it.
+- The tables stay under each chart, for the exact numbers, printing and screen readers.
+
 ## AI suggestions for new dishes, recipes in the add-dish form, ingredient costs (2026-12-19)
 
 **For the owner.**

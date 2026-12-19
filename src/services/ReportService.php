@@ -209,6 +209,80 @@ final class ReportService
     }
 
     /**
+     * Paid orders by weekday and hour, for the "When are we busy?" heatmap.
+     *
+     * @return array{days: list<string>, hours: list<int>, orders: list<list<int>>, max: int}
+     *   days Monday first; hours from the earliest to the latest hour with an order (11 AM to 9 PM when
+     *   there is none); orders[day][hour index]
+     */
+    public function peakHours(ReportPeriod $period): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT WEEKDAY(o.created_at) AS day, HOUR(o.created_at) AS hour, COUNT(*) AS orders
+             FROM orders o WHERE ' . self::SALE . ' AND ' . self::RANGE . ' GROUP BY day, hour'
+        );
+        $stmt->execute($this->range($period));
+        $counts = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $counts[(int)$row['day']][(int)$row['hour']] = (int)$row['orders'];
+        }
+        $usedHours = array_merge(...array_map('array_keys', array_values($counts ?: [[]])));
+        $hours = $usedHours === [] ? range(11, 21) : range(min($usedHours), max($usedHours));
+        $grid = [];
+        $max = 0;
+        foreach (range(0, 6) as $day) {
+            $row = [];
+            foreach ($hours as $hour) {
+                $row[] = $value = $counts[$day][$hour] ?? 0;
+                $max = max($max, $value);
+            }
+            $grid[] = $row;
+        }
+        return ['days' => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 'hours' => $hours, 'orders' => $grid, 'max' => $max];
+    }
+
+    /**
+     * Estimated profit per dish sold in the period: units sold × (current price − food cost), where
+     * the food cost is the recipe priced with each ingredient's cost per unit. Only dishes whose every
+     * recipe ingredient has a cost; add-ons are not included. Best profit first.
+     *
+     * @param list<array{menu_item_id: ?int, name: string, quantity: int}> $items from items()
+     * @return array{dishes: list<array{name: string, quantity: int, price: int, food_cost: int, margin: float, profit: int}>, missing: list<string>}
+     *   money in centavos; margin is a share of the price (0.62 = 62 %); missing: dishes sold without a full cost
+     */
+    public function dishProfit(array $items): array
+    {
+        $costs = [];
+        foreach ($this->pdo->query(
+            'SELECT m.id, m.price, SUM(r.quantity * COALESCE(i.cost_per_unit, 0)) AS cost, SUM(i.cost_per_unit IS NULL) AS without_cost
+             FROM menu_items m JOIN recipes r ON r.menu_item_id=m.id JOIN ingredients i ON i.id=r.ingredient_id GROUP BY m.id, m.price'
+        )->fetchAll() as $row) {
+            $costs[(int)$row['id']] = ['price' => self::cents($row['price']), 'cost' => (int)round((float)$row['cost'] * 100), 'complete' => (int)$row['without_cost'] === 0];
+        }
+        $dishes = [];
+        $missing = [];
+        foreach ($items as $item) {
+            $cost = $item['menu_item_id'] !== null ? ($costs[$item['menu_item_id']] ?? null) : null;
+            if ($cost === null || !$cost['complete'] || $cost['price'] <= 0) {
+                if ($item['menu_item_id'] !== null) {
+                    $missing[] = $item['name'];
+                }
+                continue;
+            }
+            $dishes[] = [
+                'name' => $item['name'],
+                'quantity' => $item['quantity'],
+                'price' => $cost['price'],
+                'food_cost' => $cost['cost'],
+                'margin' => ($cost['price'] - $cost['cost']) / (float)$cost['price'],
+                'profit' => $item['quantity'] * ($cost['price'] - $cost['cost']),
+            ];
+        }
+        usort($dishes, static fn (array $a, array $b): int => [$b['profit'], $a['name']] <=> [$a['profit'], $b['name']]);
+        return ['dishes' => $dishes, 'missing' => $missing];
+    }
+
+    /**
      * Menu items sold, best first. Revenue is the line total, which includes the item's add-ons.
      * Items deleted from the menu still appear under their saved name.
      */

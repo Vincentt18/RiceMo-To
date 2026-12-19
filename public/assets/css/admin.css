@@ -4322,3 +4322,159 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Reports → charts (assets/js/reports.js). Each sits above its table. */
+.reports-chart {
+  position: relative;
+  height: 220px;
+  margin: 0.5rem 0 1rem;
+}
+
+.reports-chart.is-tall {
+  height: 300px;
+}
+
+.reports-chart.is-short {
+  height: 150px;
+}
+
+.reports-chart.is-donut {
+  height: 270px;
+}
+
+/* The figures behind a chart, folded away (opened for printing by reports.js). */
+.reports-figures > summary {
+  margin: 0.25rem 0 0.75rem;
+  color: #b45309;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reports-chart.is-bars {
+  height: calc(var(--bars, 5) * 30px + 40px);
+}
+
+.reports-callout {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* Reports → "When are you busy?": weekday × hour, darker = more paid orders (--heat 0 to 1). */
+.reports-heatmap {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 0.68rem;
+}
+
+.reports-heatmap th {
+  color: #71717a;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.reports-heatmap tbody th {
+  padding-right: 0.35rem;
+  text-align: left;
+}
+
+.reports-heatmap td {
+  min-width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 5px;
+  background: color-mix(in srgb, #d97706 calc(var(--heat, 0) * 100%), #f4f4f5);
+  color: #18181b;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Dark cells: white numbers. */
+.reports-heatmap td.is-hot {
+  color: #fff;
+}
+
+.reports-heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.6rem 0 0;
+  color: #71717a;
+  font-size: 0.72rem;
+}
+
+.reports-heat-legend span {
+  width: 1rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+.reports-heat-legend span:nth-child(1) { background: #f4f4f5; }
+.reports-heat-legend span:nth-child(2) { background: color-mix(in srgb, #d97706 33%, #f4f4f5); }
+.reports-heat-legend span:nth-child(3) { background: color-mix(in srgb, #d97706 66%, #f4f4f5); }
+.reports-heat-legend span:nth-child(4) { background: #d97706; }
+
+/* Reports → estimated profit per dish */
+.reports-profit {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-profit li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.75rem;
+  align-items: center;
+}
+
+.reports-profit-name small,
+.reports-profit-value small {
+  display: block;
+  color: #71717a;
+  font-size: 0.72rem;
+}
+
+.reports-profit-value {
+  text-align: right;
+}
+
+.reports-profit-value small.is-low {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.reports-profit-track {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: #f4f4f5;
+  overflow: hidden;
+}
+
+.reports-profit-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #16a34a;
+}
+
+.reports-profit-track > span.is-low {
+  background: #f59e0b;
+}
+
+@media print {
+  .reports-chart {
+    break-inside: avoid;
+  }
+
+  .reports-heatmap td,
+  .reports-heat-legend span,
+  .reports-profit-track > span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

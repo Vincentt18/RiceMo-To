@@ -8,7 +8,8 @@
 --   * online orders paid through PayMongo (GCash, Maya or card)
 --   * a few cancelled orders, some add-ons (Fried Egg), spice choices and customer ratings
 -- Every order is finished (completed or cancelled), so the kitchen board stays empty.
--- Stock is not deducted. Sample orders have the note 'Sample order'; sample people have
+-- Stock is not deducted. Ingredients without a cost get sample costs (for profit per dish).
+-- Sample orders have the note 'Sample order'; sample people have
 -- emails ending in @sample.test and no password, so nobody can sign in as them.
 --
 -- Running it again replaces the earlier sample orders. To remove them, run the block at the end.
@@ -26,6 +27,16 @@ INSERT INTO users (name, email, phone, role, staff_position, is_active, email_ve
   ('Rico Rider (sample)', 'rico@sample.test', '09171234510', 'rider', 'all', 1, NOW()),
   ('Cora Cashier (sample)', 'cora@sample.test', '09171234520', 'staff', 'cashier', 1, NOW())
 ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+-- Sample ingredient costs (pesos per gram, ml or piece; e.g. rice at ₱55 a kilo = 0.055), so the
+-- reports can show profit per dish. Only where no cost is set yet: real costs are never replaced.
+UPDATE ingredients SET cost_per_unit = CASE name
+    WHEN 'Rice' THEN 0.055 WHEN 'Chicken' THEN 0.22 WHEN 'Pork' THEN 0.30 WHEN 'Beef' THEN 0.45
+    WHEN 'Egg' THEN 8 WHEN 'Packaging' THEN 6 WHEN 'Cooking Oil' THEN 0.12 WHEN 'Bottled Drink' THEN 15
+    WHEN 'Potatoes' THEN 0.08 WHEN 'Vegetables' THEN 0.08 WHEN 'Noodles' THEN 0.12 WHEN 'Salmon' THEN 0.90
+    WHEN 'Calamansi' THEN 1.50 WHEN 'Berries' THEN 0.60 END
+WHERE cost_per_unit IS NULL
+  AND name IN ('Rice','Chicken','Pork','Beef','Egg','Packaging','Cooking Oil','Bottled Drink','Potatoes','Vegetables','Noodles','Salmon','Calamansi','Berries');
 
 -- Replace earlier sample orders (items, history, delivery proofs and ratings go with them).
 DELETE FROM orders WHERE notes = 'Sample order';

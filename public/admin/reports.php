@@ -135,6 +135,8 @@ $outcome = $section('Cancellations', fn () => $reports->cancellations($period),
     ['placed' => 0, 'cancelled' => 0, 'cancelled_value' => 0, 'rate' => 0.0, 'open' => 0, 'completed_unpaid' => 0]);
 $ratings = $section('Customer ratings', fn () => $loadRatings($period), null);
 $ratingsBefore = $ratings !== null ? $section('Customer ratings', fn () => $loadRatings($previous), null) : null;
+$peak = $section('Busy hours', fn () => $reports->peakHours($period), ['days' => [], 'hours' => [], 'orders' => [], 'max' => 0]);
+$profit = $section('Profit per dish', fn () => $reports->dishProfit($items), ['dishes' => [], 'missing' => []]);
 if ($loadFailures) {
     $needsUpgrade = false;
     foreach ($loadFailures as $failure) {
@@ -172,6 +174,28 @@ $delta = static function (int $current, int $previousValue, bool $money) use ($p
     return [$current > $previousValue ? 'is-up' : 'is-down', sprintf('%s %s%% (%s) vs previous period', $arrow, number_format(abs($change), abs($change) < 10 ? 1 : 0), $difference)];
 };
 $exportUrl = static fn(string $type): string => '/admin/reports.php?' . http_build_query($period->query() + ['export' => $type]);
+
+// Charts (assets/js/reports.js, Chart.js): the tables below each chart keep the exact numbers.
+$pesos = static fn (int $cents): float => round($cents / 100, 2);
+$chartRows = static fn (array $rows): array => array_values(array_map(static fn (array $row): array => ['label' => $row['label'], 'orders' => (int)$row['orders'], 'net' => $pesos($row['net'])], array_filter($rows, static fn (array $row): bool => $row['orders'] > 0)));
+$charts = [
+    'trend' => ['labels' => array_column(array_values($trend), 'label'), 'net' => array_map($pesos, array_column(array_values($trend), 'net')), 'orders' => array_column(array_values($trend), 'orders')],
+    'items' => array_map(static fn (array $item): array => ['label' => $item['name'], 'quantity' => $item['quantity'], 'revenue' => $pesos($item['revenue'])], array_slice($items, 0, 10)),
+    'categories' => array_map(static fn (array $category): array => ['label' => $category['name'], 'net' => $pesos($category['revenue'])], $categories),
+    'type' => $chartRows($byType),
+    'payment' => $chartRows($byPayment),
+];
+$bestDay = $trend ? array_reduce(array_values($trend), static fn (?array $best, array $row): array => $best === null || $row['net'] > $best['net'] ? $row : $best) : null;
+$hourLabel = static fn (int $hour): string => ($hour % 12 ?: 12) . ($hour < 12 ? ' AM' : ' PM');
+$busiest = null;
+foreach ($peak['orders'] as $dayIndex => $hourCounts) {
+    foreach ($hourCounts as $hourIndex => $count) {
+        if ($count > 0 && ($busiest === null || $count > $busiest['orders'])) {
+            $busiest = ['day' => $peak['days'][$dayIndex], 'hour' => $peak['hours'][$hourIndex], 'orders' => $count];
+        }
+    }
+}
+$profitMax = max([1, ...array_column($profit['dishes'], 'profit')]);
 
 $pageTitle = 'Reports — Rice Mo’To';
 $adminUser = $user;
@@ -247,6 +271,11 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <?php if ($summary['orders'] === 0): ?>
       <div class="admin-empty-state"><div><strong>No sales in this period</strong>Try a longer period, or check back after orders are paid.</div></div>
     <?php else: ?>
+      <div class="reports-chart is-tall"><canvas data-report-chart="trend" role="img" aria-label="<?= h('Net sales (bars) and paid orders (line) by ' . ($trendByMonth ? 'month' : 'day') . ($bestDay ? '. Best: ' . $bestDay['label'] . ', ' . $peso($bestDay['net']) . ' from ' . $bestDay['orders'] . ' orders.' : '')) ?>"></canvas></div>
+      <h3 class="reports-subheading">Average order value</h3>
+      <div class="reports-chart is-short"><canvas data-report-chart="average" role="img" aria-label="<?= h('Average order value by ' . ($trendByMonth ? 'month' : 'day') . '. Overall ' . $peso((int)$summary['average']) . '.') ?>"></canvas></div>
+      <details class="reports-figures" data-report-figures>
+        <summary>Show figures by <?= $trendByMonth ? 'month' : 'day' ?></summary>
       <div class="admin-table-scroll"><table class="admin-table reports-table">
         <thead><tr><th scope="col"><?= $trendByMonth ? 'Month' : 'Day' ?></th><th scope="col" class="is-number">Orders</th><th scope="col" class="is-number">Net sales</th><th scope="col" class="reports-bar-col"><span class="sr-only">Share of the best <?= $trendByMonth ? 'month' : 'day' ?></span></th></tr></thead>
         <tbody>
@@ -255,6 +284,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
           <?php endforeach; ?>
         </tbody>
       </table></div>
+      </details>
     <?php endif; ?>
   </section>
 
@@ -264,6 +294,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <?php if (!$items): ?>
       <div class="admin-empty-state"><div><strong>No items sold in this period</strong>Best sellers will appear once orders are paid.</div></div>
     <?php else: ?>
+      <div class="reports-chart is-bars" style="--bars: <?= min(10, count($items)) ?>"><canvas data-report-chart="items" role="img" aria-label="<?= h('Top ' . min(10, count($items)) . ' menu items by quantity sold. Best seller: ' . $items[0]['name'] . ', ' . $items[0]['quantity'] . ' sold.') ?>"></canvas></div>
       <div class="admin-table-scroll"><table class="admin-table reports-table">
         <thead><tr><th scope="col" class="is-number">#</th><th scope="col">Item</th><th scope="col">Category</th><th scope="col" class="is-number">Sold</th><th scope="col" class="is-number">Revenue</th><th scope="col" class="is-number">Share</th></tr></thead>
         <tbody>
@@ -296,6 +327,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <section class="admin-panel reports-panel" aria-labelledby="categories-heading">
       <div class="admin-panel-heading"><div><h2 id="categories-heading">Categories</h2><p>Revenue by menu category</p></div></div>
       <?php if (!$categories): ?><p class="reports-muted">No sales in this period.</p><?php else: ?>
+        <div class="reports-chart is-donut"><canvas data-report-chart="categories" role="img" aria-label="<?= h('Revenue by category. Top: ' . $categories[0]['name'] . ', ' . $peso($categories[0]['revenue']) . '.') ?>"></canvas></div>
         <div class="admin-table-scroll"><table class="admin-table reports-table">
           <thead><tr><th scope="col">Category</th><th scope="col" class="is-number">Sold</th><th scope="col" class="is-number">Revenue</th><th scope="col" class="is-number">Share</th></tr></thead>
           <tbody><?php foreach ($categories as $category): ?><tr><td><?= h($category['name']) ?></td><td class="is-number"><?= (int)$category['quantity'] ?></td><td class="is-number"><?= h($peso($category['revenue'])) ?></td><td class="is-number"><?= h($percent($share($category['revenue'], $categoryTotal))) ?></td></tr><?php endforeach; ?></tbody>
@@ -311,11 +343,51 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     </section>
   </div>
 
+  <!-- Busy hours and profit per dish -->
+  <div class="reports-grid">
+    <section class="admin-panel reports-panel" aria-labelledby="peak-heading">
+      <div class="admin-panel-heading"><div><h2 id="peak-heading">When are you busy?</h2><p>Paid orders by weekday and hour, for planning staff</p></div></div>
+      <?php if ($busiest === null): ?><p class="reports-muted">No sales in this period.</p><?php else: ?>
+        <p class="reports-callout">Busiest: <strong><?= h($busiest['day'] . ' ' . $hourLabel($busiest['hour']) . '–' . $hourLabel(($busiest['hour'] + 1) % 24)) ?></strong> (<?= (int)$busiest['orders'] ?> orders)</p>
+        <div class="admin-table-scroll"><table class="reports-heatmap">
+          <caption class="sr-only">Paid orders by weekday (rows) and hour (columns)</caption>
+          <thead><tr><th scope="col"><span class="sr-only">Day</span></th><?php foreach ($peak['hours'] as $hour): ?><th scope="col"><?= h(rtrim($hourLabel($hour), 'M')) ?></th><?php endforeach; ?></tr></thead>
+          <tbody>
+            <?php foreach ($peak['days'] as $dayIndex => $day): ?>
+              <tr><th scope="row"><?= h($day) ?></th><?php foreach ($peak['orders'][$dayIndex] as $hourIndex => $count): $heat = $peak['max'] > 0 ? $count / $peak['max'] : 0; ?><td<?= $heat >= 0.6 ? ' class="is-hot"' : '' ?> style="--heat: <?= number_format($heat, 2, '.', '') ?>" title="<?= h($day . ' ' . $hourLabel($peak['hours'][$hourIndex]) . ': ' . $count . ' ' . ($count === 1 ? 'order' : 'orders')) ?>"><?= $count > 0 ? (int)$count : '' ?></td><?php endforeach; ?></tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table></div>
+        <p class="reports-heat-legend" aria-hidden="true">Fewer <span></span><span></span><span></span><span></span> More</p>
+      <?php endif; ?>
+    </section>
+
+    <section class="admin-panel reports-panel" aria-labelledby="profit-heading">
+      <div class="admin-panel-heading"><div><h2 id="profit-heading">Estimated profit per dish</h2><p>Units sold × (menu price − food cost). Add-ons not included.</p></div></div>
+      <?php if (!$profit['dishes']): ?>
+        <div class="admin-empty-state"><div><strong>No food costs yet</strong>Add a cost per unit to your ingredients in <a href="/admin/inventory.php">Inventory</a> to see each dish’s profit and margin.</div></div>
+      <?php else: ?>
+        <ul class="reports-profit">
+          <?php foreach (array_slice($profit['dishes'], 0, 10) as $dish): ?>
+            <li>
+              <span class="reports-profit-name"><strong><?= h($dish['name']) ?></strong> <small><?= (int)$dish['quantity'] ?> sold · food cost <?= h($peso($dish['food_cost'])) ?> of <?= h($peso($dish['price'])) ?></small></span>
+              <span class="reports-profit-track" aria-hidden="true"><span class="<?= $dish['margin'] < 0.5 ? 'is-low' : '' ?>" style="width: <?= number_format(max(0, $dish['profit']) / $profitMax * 100, 1, '.', '') ?>%"></span></span>
+              <span class="reports-profit-value"><b><?= h($peso($dish['profit'])) ?></b> <small class="<?= $dish['margin'] < 0.5 ? 'is-low' : '' ?>"><?= h($percent($dish['margin'] * 100)) ?> margin</small></span>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+        <?php if ($profit['missing']): ?><p class="reports-muted">Not shown (an ingredient has no cost yet): <?= h(implode(', ', $profit['missing'])) ?>.</p><?php endif; ?>
+      <?php endif; ?>
+    </section>
+  </div>
+
   <!-- 3. Breakdowns -->
   <div class="reports-grid">
     <?php foreach ([['type-heading', 'By order type', 'Delivery, pickup, and dine-in', $byType], ['payment-heading', 'By payment', 'How customers paid', $byPayment]] as [$id, $title, $subtitle, $rows]): ?>
       <section class="admin-panel reports-panel" aria-labelledby="<?= h($id) ?>">
         <div class="admin-panel-heading"><div><h2 id="<?= h($id) ?>"><?= h($title) ?></h2><p><?= h($subtitle) ?></p></div></div>
+        <?php $top = array_reduce($rows, static fn (?array $best, array $row): ?array => $row['net'] > ($best['net'] ?? 0) ? $row : $best); ?>
+        <?php if ($top !== null): ?><div class="reports-chart is-donut"><canvas data-report-chart="<?= $id === 'type-heading' ? 'type' : 'payment' ?>" role="img" aria-label="<?= h($title . '. Largest: ' . $top['label'] . ', ' . $percent($share($top['net'], (int)$summary['net'])) . ' of net sales.') ?>"></canvas></div><?php endif; ?>
         <div class="admin-table-scroll"><table class="admin-table reports-table">
           <thead><tr><th scope="col"><?= $id === 'type-heading' ? 'Order type' : 'Payment' ?></th><th scope="col" class="is-number">Orders</th><th scope="col" class="is-number">Net sales</th><th scope="col" class="is-number">Share</th></tr></thead>
           <tbody><?php foreach ($rows as $row): ?><tr><td><?= h($row['label']) ?></td><td class="is-number"><?= (int)$row['orders'] ?></td><td class="is-number"><?= h($peso($row['net'])) ?></td><td class="is-number"><?= h($percent($share($row['net'], $summary['net']))) ?></td></tr><?php endforeach; ?></tbody>
@@ -372,5 +444,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     <?php endif; ?>
   </section>
 </main>
+<script nonce="<?= h(csp_nonce()) ?>">window.RiceMotoReportCharts=<?= json_encode($charts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<script src="<?= h(asset_url('/assets/vendor/chartjs/chart.umd.js')) ?>" defer></script>
 <script src="/assets/js/reports.js?v=<?= (int)@filemtime(__DIR__ . '/../assets/js/reports.js') ?>" defer></script>
 <?php require __DIR__ . '/../../src/includes/admin-layout-end.php'; ?>
