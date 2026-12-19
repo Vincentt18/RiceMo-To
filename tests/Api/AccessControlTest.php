@@ -10,6 +10,7 @@ final class AccessControlTest extends ApiTestCase
 
     /** API endpoint => roles allowed. Every other role must get 403, and a signed-out visitor 401. */
     private const API = [
+        'POST /api/admin/menu-suggest.php' => ['admin'],
         'GET /api/admin/notifications.php' => ['staff', 'admin'],
         'POST /api/checkout/quote.php' => ['customer'],
         'GET /api/deliveries/availability.php' => ['rider'],

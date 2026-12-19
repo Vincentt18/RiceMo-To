@@ -14,6 +14,7 @@ abstract class ApiTestCase extends TestCase
 
     protected TestEnvironment $env;
     protected FakePayMongo $payMongo;
+    protected FakeAi $ai;
     private int $userCount = 0;
 
     protected function setUp(): void
@@ -28,6 +29,7 @@ abstract class ApiTestCase extends TestCase
         }
         $this->env->reset();
         $this->payMongo = new FakePayMongo($this->env->payMongoStateFile);
+        $this->ai = new FakeAi($this->env->aiStateFile);
         $this->setStoreOpen(true);
     }
 

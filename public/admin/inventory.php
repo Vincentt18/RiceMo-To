@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $notice = match ((string)($_POST['action'] ?? 'save_recipe')) {
             'delete_ingredient' => $catalog->deleteIngredient($_POST),
             'save_recipe' => $catalog->saveRecipe($_POST),
+            'save_ingredient' => $catalog->saveIngredient($_POST),
             default => throw new InvalidArgumentException('Choose a valid inventory action.'),
         };
     } catch (InvalidArgumentException|DomainException $e) {
@@ -36,7 +37,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
   <section class="admin-card inventory-card" aria-labelledby="inventory-heading">
     <header class="admin-section-heading">
       <div><h2 id="inventory-heading">Raw ingredients</h2><p>Ingredients are reserved when an order is placed and restored if it is cancelled.</p></div>
-      <span class="admin-count-badge"><?= count($ingredients) ?> <?= count($ingredients) === 1 ? 'ingredient' : 'ingredients' ?></span>
+      <div class="inventory-heading-actions"><span class="admin-count-badge"><?= count($ingredients) ?> <?= count($ingredients) === 1 ? 'ingredient' : 'ingredients' ?></span><button class="primary-button" type="button" data-ingredient-open>Add ingredient</button></div>
     </header>
     <div class="admin-filter-bar">
       <label class="admin-search-field">Search ingredients<input type="search" data-inventory-search placeholder="Search by ingredient name" autocomplete="off"></label>
@@ -44,7 +45,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     </div>
     <div class="admin-table-scroll">
       <table class="admin-table inventory-table">
-        <thead><tr><th scope="col">Ingredient</th><th scope="col">Stock level</th><th scope="col">Alert below</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">Ingredient</th><th scope="col">Stock level</th><th scope="col">Alert below</th><th scope="col">Cost per unit</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
         <tbody data-inventory-rows>
           <?php foreach ($ingredients as $ingredient):
               $quantity = (float)$ingredient['quantity'];
@@ -62,12 +63,14 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
                 </div>
               </td>
               <td data-label="Alert below"><?= number_format($threshold,3) ?> <?= h($ingredient['unit']) ?></td>
+              <td data-label="Cost per unit"><?= $ingredient['cost_per_unit'] !== null ? '₱' . h(rtrim(rtrim(number_format((float)$ingredient['cost_per_unit'], 4, '.', ','), '0'), '.')) . ' / ' . h(['grams' => 'g', 'ml' => 'ml', 'pcs' => 'pc'][$ingredient['unit']] ?? $ingredient['unit']) : '<span class="admin-muted-text">Not set</span>' ?></td>
               <td data-label="Status"><span class="admin-badge is-<?= h($status) ?>"><?= h($statusLabel) ?></span></td>
               <td class="admin-table-actions" data-label="Actions">
                 <details class="admin-row-menu">
                   <summary aria-label="<?= h('Actions for ' . $ingredient['name']) ?>">…</summary>
                   <div class="admin-row-menu-popover">
                     <button type="button" data-stock-open data-ingredient-id="<?= (int)$ingredient['id'] ?>">Stock received / movement</button>
+                    <button type="button" data-ingredient-edit="<?= h(json_encode(['id' => (int)$ingredient['id'], 'name' => $ingredient['name'], 'unit' => $ingredient['unit'], 'low_stock_threshold' => (string)(float)$ingredient['low_stock_threshold'], 'cost_per_unit' => $ingredient['cost_per_unit'] !== null ? (string)(float)$ingredient['cost_per_unit'] : ''])) ?>">Edit name, alert level, cost</button>
                     <form method="post">
                       <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
                       <input type="hidden" name="action" value="delete_ingredient">
@@ -79,7 +82,7 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
               </td>
             </tr>
           <?php endforeach; ?>
-          <?php if (!$ingredients): ?><tr><td colspan="5"><div class="admin-empty-state"><div><strong>No ingredients yet</strong>Add ingredients to begin tracking stock.</div></div></td></tr><?php endif; ?>
+          <?php if (!$ingredients): ?><tr><td colspan="6"><div class="admin-empty-state"><div><strong>No ingredients yet</strong>Add ingredients to begin tracking stock.</div></div></td></tr><?php endif; ?>
         </tbody>
       </table>
       <p class="admin-filter-empty" data-inventory-empty hidden>No ingredients match these filters.</p>
@@ -155,6 +158,21 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
     </div>
   </details>
 </main>
+<dialog class="admin-drawer-dialog" data-ingredient-drawer aria-labelledby="ingredient-drawer-title">
+  <div class="admin-drawer-panel">
+    <header class="admin-drawer-heading"><div><p>Inventory</p><h2 id="ingredient-drawer-title" data-ingredient-title>Add ingredient</h2></div><button type="button" class="admin-icon-button" aria-label="Close ingredient panel" data-ingredient-close>×</button></header>
+    <form class="admin-drawer-form" method="post" data-ingredient-form>
+      <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
+      <input type="hidden" name="action" value="save_ingredient">
+      <input type="hidden" name="ingredient_id" value="">
+      <div class="form-field"><label for="ingredient-name">Name</label><input id="ingredient-name" name="name" maxlength="120" required></div>
+      <div class="form-field" data-ingredient-unit-field><label for="ingredient-unit">Unit</label><select id="ingredient-unit" name="unit"><option value="grams">Grams</option><option value="ml">Milliliters (ml)</option><option value="pcs">Pieces</option></select><small class="admin-field-hint">Recipes and stock are counted in this unit. It can't be changed later.</small></div>
+      <div class="form-field"><label for="ingredient-threshold">Alert when stock is at or below</label><input id="ingredient-threshold" name="low_stock_threshold" type="number" min="0" max="1000000" step=".001" value="0"></div>
+      <div class="form-field"><label for="ingredient-cost">Cost per unit (₱, optional)</label><input id="ingredient-cost" name="cost_per_unit" type="number" min="0" step=".0001" placeholder="e.g. 0.06 for ₱60 per kilo"><small class="admin-field-hint">What one gram, ml or piece costs. Used for each dish's food cost.</small></div>
+      <button class="primary-button w-full">Save ingredient</button>
+    </form>
+  </div>
+</dialog>
 <dialog class="admin-drawer-dialog" data-stock-drawer aria-labelledby="stock-drawer-title">
   <div class="admin-drawer-panel">
     <header class="admin-drawer-heading"><div><p>Inventory</p><h2 id="stock-drawer-title">Record stock movement</h2></div><button type="button" class="admin-icon-button" aria-label="Close stock movement panel" data-stock-close>×</button></header>

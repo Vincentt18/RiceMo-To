@@ -38,7 +38,8 @@ foreach ($people as $key => [$role, $position, $name]) {
     $accounts[$key] = ['email' => $email, 'password' => $password, 'name' => $name];
 }
 
-echo json_encode(['baseUrl' => $env->baseUrl, 'accounts' => $accounts]), "\n";
+// aiStateFile: the fake AI service (tests/Support/fake-ai.php); a test queues its reply there.
+echo json_encode(['baseUrl' => $env->baseUrl, 'accounts' => $accounts, 'aiStateFile' => $env->aiStateFile]), "\n";
 fflush(STDOUT);
 while (!feof(STDIN)) {
     fgets(STDIN);

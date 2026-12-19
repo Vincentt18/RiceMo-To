@@ -80,7 +80,7 @@ final class AdminInventoryTest extends ApiTestCase
         $this->assertRejected('Choose a valid recipe type', $admin->postForm(self::PAGE, ['recipe_kind' => 'drink'] + $form));
         $this->assertRejected('Choose a valid menu item', $admin->postForm(self::PAGE, ['action' => 'save_recipe', 'recipe_kind' => 'menu']));
         $this->assertRejected('Recipe owner not found', $admin->postForm(self::PAGE, ['menu_item_id' => '999999'] + $form + ["recipe[{$rice}]" => '1']));
-        $this->assertRejected('Unable to save recipe quantities', $admin->postForm(self::PAGE, $form + ['recipe[999999]' => '1']));
+        $this->assertRejected('recipe ingredients no longer exists', $admin->postForm(self::PAGE, $form + ['recipe[999999]' => '1']));
 
         self::assertSame($before, $this->recipe('recipes', 'menu_item_id', $item), 'A refused recipe changes nothing');
         self::assertSame(0, $this->rowCount('activity_logs', "action='recipe_updated'"));

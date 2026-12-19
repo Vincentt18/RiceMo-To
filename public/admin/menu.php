@@ -31,7 +31,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Unable to save that change. Check for duplicate names or try again.';
     }
 }
-['items' => $items, 'categories' => $categories, 'addons' => $addons] = $catalog->overview();
+['items' => $items, 'categories' => $categories, 'addons' => $addons, 'ingredients' => $ingredients] = $catalog->overview();
+// "Suggest with AI" shows only when an AI service is set up in .env (AiClient).
+try {
+    $aiEnabled = AiClient::fromEnv() !== null;
+} catch (InvalidArgumentException $e) {
+    report_error($e);
+    $aiEnabled = false;
+}
 $csrf=csrf_token();
 $pageTitle='Menu management — Rice Mo’To';
 $showAdminConfirm=true;
@@ -193,6 +200,31 @@ require __DIR__ . '/../../src/includes/admin-layout-start.php';
         <div class="form-field"><label for="new-menu-category">Category</label><select id="new-menu-category" name="category_id"><option value="">Uncategorized</option><?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>"><?= h($category['name']) ?></option><?php endforeach; ?></select></div>
         <div class="form-field"><label for="new-menu-description">Description</label><textarea id="new-menu-description" name="description" rows="3" maxlength="3000"></textarea></div>
       </div>
+      <input type="hidden" name="ai_suggestion_id" value="" data-ai-suggestion-id>
+      <?php if ($aiEnabled): ?>
+      <section class="admin-ai-suggest" aria-labelledby="ai-suggest-heading">
+        <h3 id="ai-suggest-heading">✨ Let AI fill this in</h3>
+        <p>Type the name above, add what's in it if you like, and the AI suggests the description, category, price and recipe from your own ingredients. Nothing is saved until you click <b>Add item</b>.</p>
+        <div class="admin-ai-suggest-row">
+          <label class="sr-only" for="new-menu-notes">What's in it? (optional)</label>
+          <input id="new-menu-notes" maxlength="300" autocomplete="off" placeholder="What's in it? e.g. crispy pork belly, liver sauce" data-ai-notes>
+          <button class="admin-ai-button" type="button" data-ai-suggest>Suggest with AI</button>
+        </div>
+        <div class="admin-ai-result" data-ai-result role="status" aria-live="polite" hidden></div>
+      </section>
+      <?php endif; ?>
+      <fieldset class="admin-new-recipe">
+        <legend>Recipe for one serving</legend>
+        <p class="admin-field-hint">Leave 0 for ingredients the dish doesn't use. A dish can't be ordered until it has a recipe. Weigh one real portion before selling it.</p>
+        <?php if (!$ingredients): ?><p class="admin-field-hint">Add ingredients in <a href="/admin/inventory.php">Inventory</a> first.</p><?php endif; ?>
+        <div class="admin-recipe-fields">
+          <?php foreach ($ingredients as $ingredient): ?>
+            <label data-recipe-row="<?= (int)$ingredient['id'] ?>"><?= h($ingredient['name']) ?> (<?= h($ingredient['unit']) ?>)
+              <input name="recipe[<?= (int)$ingredient['id'] ?>]" type="number" min="0" step=".001" value="0" data-recipe-input="<?= (int)$ingredient['id'] ?>">
+            </label>
+          <?php endforeach; ?>
+        </div>
+      </fieldset>
       <label class="admin-checkbox-label"><input type="checkbox" name="is_available" checked> Available to customers</label>
       <button class="primary-button mt-5">Add item</button>
     </form>

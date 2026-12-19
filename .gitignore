@@ -13,6 +13,8 @@ src/storage/delivery-proofs/*
 !src/storage/delivery-proofs/.gitkeep
 dist/
 var/sessions/
+# AI recipe accuracy test results (scripts/ai-recipe-eval.php)
+var/ai-eval/
 # Test and analysis caches
 var/phpunit-cache/
 var/phpstan-cache/

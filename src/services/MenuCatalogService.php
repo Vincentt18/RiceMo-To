@@ -24,9 +24,10 @@ final class MenuCatalogService
 
     /**
      * Everything the menu page shows: menu items by name with their category name (null when
-     * uncategorized), categories in menu order and add-ons by name.
+     * uncategorized), categories in menu order, add-ons by name, and the ingredients a new dish's
+     * recipe can use (by name).
      *
-     * @return array{items: list<array<string, mixed>>, categories: list<array<string, mixed>>, addons: list<array<string, mixed>>}
+     * @return array{items: list<array<string, mixed>>, categories: list<array<string, mixed>>, addons: list<array<string, mixed>>, ingredients: list<array<string, mixed>>}
      */
     public function overview(): array
     {
@@ -34,6 +35,7 @@ final class MenuCatalogService
             'items' => $this->pdo->query('SELECT m.*,c.name AS category FROM menu_items m LEFT JOIN categories c ON c.id=m.category_id ORDER BY m.name')->fetchAll(),
             'categories' => $this->pdo->query('SELECT id,name FROM categories ORDER BY sort_order')->fetchAll(),
             'addons' => $this->pdo->query('SELECT id,name,price,is_available,sold_out_until FROM addons ORDER BY name')->fetchAll(),
+            'ingredients' => $this->pdo->query('SELECT id,name,unit,cost_per_unit FROM ingredients ORDER BY name')->fetchAll(),
         ];
     }
 
@@ -178,10 +180,13 @@ final class MenuCatalogService
         if ($priceCents > self::MAX_PRICE_CENTS) {
             throw new InvalidArgumentException('Menu prices can be at most ₱100,000.');
         }
+        // A new dish can come with its recipe (and from an AI suggestion, RecipeSuggester).
+        $recipe = !$id && isset($form['recipe']) ? IngredientCatalogService::recipeAmounts($form['recipe']) : [];
+        $suggestionId = !$id ? filter_var($form['ai_suggestion_id'] ?? null, FILTER_VALIDATE_INT) : false;
 
         $uploaded = null;
         try {
-            $replaced = Transaction::run($this->pdo, function () use ($id, $name, $description, $categoryId, $priceCents, $image, $available, $photoUpload, &$uploaded): ?string {
+            $replaced = Transaction::run($this->pdo, function () use ($id, $name, $description, $categoryId, $priceCents, $image, $available, $photoUpload, $recipe, $suggestionId, &$uploaded): ?string {
                 $previousImage = null;
                 if ($id) {
                     $stmt = $this->pdo->prepare('SELECT image_url FROM menu_items WHERE id=? FOR UPDATE');
@@ -214,7 +219,12 @@ final class MenuCatalogService
                     $slug = $this->uniqueSlug('menu_items', self::slugify($name, 'menu'), 140);
                     $this->pdo->prepare('INSERT INTO menu_items (category_id,name,slug,description,image_url,price,is_available) VALUES (?,?,?,?,?,?,?)')
                         ->execute([$values[0], $name, $slug, ...array_slice($values, 2)]);
-                    $this->log('menu_created', 'menu_item', (int)$this->pdo->lastInsertId());
+                    $newId = (int)$this->pdo->lastInsertId();
+                    IngredientCatalogService::insertRecipe($this->pdo, 'recipes', 'menu_item_id', $newId, $recipe);
+                    $this->log('menu_created', 'menu_item', $newId);
+                    if ($suggestionId) {
+                        $this->recordSuggestionOutcome($suggestionId, $newId, $categoryId ?: null, $priceCents, $description, $recipe);
+                    }
                 }
                 return $previousImage !== null && $previousImage !== ($image ?: null) ? $previousImage : null;
             });
@@ -225,6 +235,25 @@ final class MenuCatalogService
         }
         $this->deletePhotoIfUnused($replaced);
         return 'Menu item saved.';
+    }
+
+    /**
+     * Marks the admin's AI suggestion as used for this dish: "accepted" when saved exactly as
+     * suggested, "edited" otherwise. Only the admin's own unused suggestion counts.
+     *
+     * @param array<int, float> $recipe
+     */
+    private function recordSuggestionOutcome(int $suggestionId, int $menuItemId, ?int $categoryId, int $priceCents, string $description, array $recipe): void
+    {
+        $stmt = $this->pdo->prepare("SELECT output_json FROM ai_suggestions WHERE id=? AND requested_by=? AND status='ok' AND menu_item_id IS NULL AND feature=? FOR UPDATE");
+        $stmt->execute([$suggestionId, $this->adminId, RecipeSuggester::FEATURE]);
+        $output = $stmt->fetchColumn();
+        $suggestion = is_string($output) ? json_decode($output, true) : null;
+        if (!is_array($suggestion)) {
+            return;
+        }
+        $outcome = RecipeSuggester::outcome($suggestion, $categoryId, $priceCents, $description, $recipe);
+        $this->pdo->prepare('UPDATE ai_suggestions SET outcome=?,menu_item_id=? WHERE id=?')->execute([$outcome, $menuItemId, $suggestionId]);
     }
 
     /** "Chicken & Pork Bowls" → "chicken-pork-bowls"; "Bañera" → "banera". Random when nothing is left. */

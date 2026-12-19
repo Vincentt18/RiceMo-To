@@ -23,6 +23,10 @@ final class IngredientCatalogService
 
     private const STATUS_ORDER = ['critical' => 0, 'low' => 1, 'healthy' => 2];
 
+    public const UNITS = ['grams', 'ml', 'pcs'];
+    /** Highest cost per gram / ml / piece accepted (a typo guard): ₱100,000. */
+    private const MAX_COST_PER_UNIT = 100000;
+
     public function __construct(private PDO $pdo, private int $adminId)
     {
     }
@@ -59,7 +63,7 @@ final class IngredientCatalogService
      */
     public function overview(): array
     {
-        $ingredients = $this->pdo->query('SELECT id,name,unit,quantity,low_stock_threshold FROM ingredients ORDER BY name')->fetchAll();
+        $ingredients = $this->pdo->query('SELECT id,name,unit,quantity,low_stock_threshold,cost_per_unit FROM ingredients ORDER BY name')->fetchAll();
         usort($ingredients, static fn (array $a, array $b): int =>
             (self::STATUS_ORDER[self::stockStatus($a)] <=> self::STATUS_ORDER[self::stockStatus($b)]) ?: strcasecmp($a['name'], $b['name']));
 
@@ -131,32 +135,122 @@ final class IngredientCatalogService
         if (!$ownerId || !is_array($input)) {
             throw new InvalidArgumentException('Choose a valid menu item and recipe quantities.');
         }
+        $amounts = self::recipeAmounts($input);
 
-        Transaction::run($this->pdo, function () use ($ownerTable, $ownerField, $recipeTable, $entityType, $ownerId, $input): void {
+        Transaction::run($this->pdo, function () use ($ownerTable, $ownerField, $recipeTable, $entityType, $ownerId, $amounts): void {
             $check = $this->pdo->prepare("SELECT id FROM $ownerTable WHERE id=? FOR UPDATE");
             $check->execute([$ownerId]);
             if (!$check->fetch()) {
                 throw new DomainException('Recipe owner not found.');
             }
             $this->pdo->prepare("DELETE FROM $recipeTable WHERE $ownerField=?")->execute([$ownerId]);
-            $insert = $this->pdo->prepare("INSERT INTO $recipeTable ($ownerField,ingredient_id,quantity) VALUES (?,?,?)");
-            foreach ($input as $ingredientId => $rawQuantity) {
-                $ingredientId = filter_var($ingredientId, FILTER_VALIDATE_INT);
-                $quantity = filter_var($rawQuantity, FILTER_VALIDATE_FLOAT);
-                if (!$ingredientId || $quantity === false || !is_finite($quantity) || $quantity < 0) {
-                    throw new InvalidArgumentException('Recipe amounts must be zero or a positive quantity.');
-                }
-                if ($quantity > self::MAX_RECIPE_QUANTITY) {
-                    throw new InvalidArgumentException('Recipe amounts can be at most 1,000,000. Check for an extra zero.');
-                }
-                $quantity = round($quantity, 3);
-                if ($quantity > 0) {
-                    $insert->execute([$ownerId, $ingredientId, $quantity]);
-                }
-            }
+            self::insertRecipe($this->pdo, $recipeTable, $ownerField, $ownerId, $amounts);
             $this->log('recipe_updated', $entityType, $ownerId);
         });
         return 'Recipe saved.';
+    }
+
+    /**
+     * The amounts from a recipe form (recipe[ingredient id] => quantity): only those above zero,
+     * rounded to 3 decimals. Throws InvalidArgumentException for a negative, non-numeric or huge amount.
+     *
+     * @return array<int, float> ingredient id => quantity
+     */
+    public static function recipeAmounts(mixed $input): array
+    {
+        if (!is_array($input)) {
+            throw new InvalidArgumentException('Choose valid recipe quantities.');
+        }
+        $amounts = [];
+        foreach ($input as $ingredientId => $rawQuantity) {
+            $ingredientId = filter_var($ingredientId, FILTER_VALIDATE_INT);
+            $quantity = $rawQuantity === '' ? 0.0 : filter_var($rawQuantity, FILTER_VALIDATE_FLOAT);
+            if (!$ingredientId || $quantity === false || !is_finite($quantity) || $quantity < 0) {
+                throw new InvalidArgumentException('Recipe amounts must be zero or a positive quantity.');
+            }
+            if ($quantity > self::MAX_RECIPE_QUANTITY) {
+                throw new InvalidArgumentException('Recipe amounts can be at most 1,000,000. Check for an extra zero.');
+            }
+            $quantity = round($quantity, 3);
+            if ($quantity > 0) {
+                $amounts[$ingredientId] = $quantity;
+            }
+        }
+        return $amounts;
+    }
+
+    /**
+     * Writes a recipe's amounts (inside the caller's transaction). Every ingredient must exist.
+     *
+     * @param array<int, float> $amounts ingredient id => quantity
+     */
+    public static function insertRecipe(PDO $pdo, string $recipeTable, string $ownerField, int $ownerId, array $amounts): void
+    {
+        if ($amounts === []) {
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($amounts), '?'));
+        $found = $pdo->prepare("SELECT COUNT(*) FROM ingredients WHERE id IN ($placeholders)");
+        $found->execute(array_keys($amounts));
+        if ((int)$found->fetchColumn() !== count($amounts)) {
+            throw new InvalidArgumentException('One of the recipe ingredients no longer exists. Reload the page and try again.');
+        }
+        $insert = $pdo->prepare("INSERT INTO $recipeTable ($ownerField,ingredient_id,quantity) VALUES (?,?,?)");
+        foreach ($amounts as $ingredientId => $quantity) {
+            $insert->execute([$ownerId, $ingredientId, $quantity]);
+        }
+    }
+
+    /**
+     * Adds an ingredient (name, unit, alert level, cost per unit), or updates one when "ingredient_id"
+     * is set. A saved ingredient's unit can't change: recipes and stock are counted in it.
+     *
+     * @param array<string, mixed> $form
+     */
+    public function saveIngredient(array $form): string
+    {
+        $id = filter_var($form['ingredient_id'] ?? null, FILTER_VALIDATE_INT);
+        $name = trim(preg_replace('/\s+/', ' ', (string)($form['name'] ?? '')) ?? '');
+        $unit = (string)($form['unit'] ?? '');
+        $threshold = filter_var($form['low_stock_threshold'] ?? '0', FILTER_VALIDATE_FLOAT);
+        $rawCost = trim((string)($form['cost_per_unit'] ?? ''));
+        $cost = $rawCost === '' ? null : filter_var($rawCost, FILTER_VALIDATE_FLOAT);
+        if ($name === '' || mb_strlen($name) > 120) {
+            throw new InvalidArgumentException('Enter the ingredient name (up to 120 characters).');
+        }
+        if (!$id && !in_array($unit, self::UNITS, true)) {
+            throw new InvalidArgumentException('Choose the unit: grams, ml or pieces.');
+        }
+        if ($threshold === false || !is_finite($threshold) || $threshold < 0 || $threshold > self::MAX_RECIPE_QUANTITY) {
+            throw new InvalidArgumentException('The alert level must be zero or a positive amount.');
+        }
+        if ($cost === false || ($cost !== null && (!is_finite($cost) || $cost < 0 || $cost > self::MAX_COST_PER_UNIT))) {
+            throw new InvalidArgumentException('The cost per unit must be empty or a positive amount in pesos.');
+        }
+        $cost = $cost === null ? null : round($cost, 4);
+
+        return Transaction::run($this->pdo, function () use ($id, $name, $unit, $threshold, $cost): string {
+            $same = $this->pdo->prepare('SELECT id FROM ingredients WHERE LOWER(name)=LOWER(?) AND id<>?');
+            $same->execute([$name, $id ?: 0]);
+            if ($same->fetch()) {
+                throw new DomainException('There is already an ingredient called ' . $name . '.');
+            }
+            if ($id) {
+                $stmt = $this->pdo->prepare('UPDATE ingredients SET name=?,low_stock_threshold=?,cost_per_unit=? WHERE id=?');
+                $stmt->execute([$name, round($threshold, 3), $cost, $id]);
+                $exists = $this->pdo->prepare('SELECT 1 FROM ingredients WHERE id=?');
+                $exists->execute([$id]);
+                if (!$exists->fetch()) {
+                    throw new DomainException('Ingredient not found.');
+                }
+                $this->log('ingredient_updated', 'ingredient', $id);
+                return 'Ingredient saved.';
+            }
+            $this->pdo->prepare('INSERT INTO ingredients (name,unit,quantity,low_stock_threshold,cost_per_unit) VALUES (?,?,0,?,?)')
+                ->execute([$name, $unit, round($threshold, 3), $cost]);
+            $this->log('ingredient_created', 'ingredient', (int)$this->pdo->lastInsertId());
+            return 'Ingredient added. Record its stock with “Stock received”.';
+        });
     }
 
     /** @return array<int, array<int, float>> [owner id][ingredient id] => quantity */

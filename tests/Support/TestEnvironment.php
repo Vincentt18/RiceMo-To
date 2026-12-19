@@ -22,6 +22,8 @@ final class TestEnvironment
     // Not a real key. Split so secret scanners don't mistake it for one.
     public const PAYMONGO_SECRET_KEY = 'sk_' . 'test_' . 'fakeKeyForAutomatedTests';
     public const PAYMONGO_WEBHOOK_SECRET = 'whsk_fakeSecretForAutomatedTests';
+    public const AI_API_KEY = 'fake-ai-key-for-automated-tests';
+    public const AI_MODEL = 'fake-chef';
 
     private static ?self $instance = null;
     private static ?string $unavailable = null;
@@ -32,6 +34,7 @@ final class TestEnvironment
     public readonly string $dir;
     public readonly string $mailFile;
     public readonly string $payMongoStateFile;
+    public readonly string $aiStateFile;
     public readonly string $errorLog;
     private readonly string $databaseName;
     /** @var list<string> INSERTs from schema.sql and seed.sql, re-run after each reset */
@@ -85,6 +88,7 @@ final class TestEnvironment
         }
         $this->mailFile = $this->dir . DIRECTORY_SEPARATOR . 'mail.jsonl';
         $this->payMongoStateFile = $this->dir . DIRECTORY_SEPARATOR . 'paymongo.json';
+        $this->aiStateFile = $this->dir . DIRECTORY_SEPARATOR . 'ai.json';
         $this->errorLog = $this->dir . '/var/log/php-errors.log';
 
         $appPassword = bin2hex(random_bytes(12));
@@ -93,6 +97,7 @@ final class TestEnvironment
 
         $appPort = self::freePort();
         $payMongoPort = self::freePort();
+        $aiPort = self::freePort();
         $this->baseUrl = "http://127.0.0.1:{$appPort}";
         $this->payMongoUrl = "http://127.0.0.1:{$payMongoPort}";
 
@@ -109,6 +114,9 @@ final class TestEnvironment
             'PAYMONGO_SECRET_KEY' => self::PAYMONGO_SECRET_KEY,
             'PAYMONGO_WEBHOOK_SECRET' => self::PAYMONGO_WEBHOOK_SECRET,
             'PAYMONGO_API_URL' => $this->payMongoUrl . '/v1',
+            // AI suggestions go to the fake AI service (tests/Support/fake-ai.php).
+            'AI_BASE_URL' => "http://127.0.0.1:{$aiPort}/v1", 'AI_MODEL' => self::AI_MODEL, 'AI_API_KEY' => self::AI_API_KEY,
+            'AI_TIMEOUT_SECONDS' => '10', 'AI_JSON_MODE' => 'schema',
             // Anything that would reach a real outside service is switched off.
             'GOOGLE_CLIENT_ID' => '', 'GOOGLE_CLIENT_SECRET' => '', 'ORS_API_KEY' => '', 'MAPTILER_API_KEY' => '',
             'OSRM_URL' => 'http://127.0.0.1:9', 'UPTIME_ALERT_EMAIL' => '', 'ERROR_ALERT_EMAIL' => '',
@@ -125,7 +133,10 @@ final class TestEnvironment
             'RICE_MOTO_ENV_FILE' => $envFile,
             'RICE_MOTO_VAR_DIR' => $this->dir . DIRECTORY_SEPARATOR . 'var',
             'FAKE_PAYMONGO_STATE' => $this->payMongoStateFile,
+            'FAKE_AI_STATE' => $this->aiStateFile,
         ]);
+        file_put_contents($this->aiStateFile, json_encode(['replies' => [], 'requests' => []]));
+        $this->startServer([PHP_BINARY, '-S', "127.0.0.1:{$aiPort}", $root . '/tests/Support/fake-ai.php'], $aiPort, $environment, 'ai');
         $this->startServer([PHP_BINARY, '-S', "127.0.0.1:{$payMongoPort}", $root . '/tests/Support/fake-paymongo.php'], $payMongoPort, $environment, 'paymongo');
         $this->startServer([PHP_BINARY, '-S', "127.0.0.1:{$appPort}", '-t', $root . '/public'], $appPort, $environment, 'app');
         register_shutdown_function([$this, 'shutdown']);
@@ -180,6 +191,7 @@ final class TestEnvironment
         }
         file_put_contents($this->mailFile, '');
         file_put_contents($this->payMongoStateFile, json_encode(['sessions' => [], 'refunds' => [], 'fail_refunds' => false, 'requests' => []]));
+        file_put_contents($this->aiStateFile, json_encode(['replies' => [], 'requests' => []]));
         file_put_contents($this->errorLog, '');
     }
 

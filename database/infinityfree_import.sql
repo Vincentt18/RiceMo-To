@@ -1,4 +1,4 @@
--- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-18 23:52).
+-- Rice Mo'To database for InfinityFree / shared hosting (generated 2026-12-19 23:28).
 -- Import into your EXISTING database (phpMyAdmin -> select if0_..._db -> Import),
 -- or let public/install-*.php import it for you. Safe to run more than once.
 SET NAMES utf8mb4;
@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS ingredients (
   unit ENUM('grams','ml','pcs') NOT NULL,
   quantity DECIMAL(12,3) NOT NULL DEFAULT 0,
   low_stock_threshold DECIMAL(12,3) NOT NULL DEFAULT 0,
+  cost_per_unit DECIMAL(12,4) NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -316,6 +317,25 @@ CREATE TABLE IF NOT EXISTS order_ratings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO store_settings (id) VALUES (1) ON DUPLICATE KEY UPDATE id = VALUES(id);
+
+CREATE TABLE IF NOT EXISTS ai_suggestions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  feature VARCHAR(40) NOT NULL,
+  requested_by BIGINT UNSIGNED NULL,
+  provider VARCHAR(120) NOT NULL,
+  model VARCHAR(120) NOT NULL,
+  input_text VARCHAR(500) NOT NULL,
+  output_json TEXT NULL,
+  status ENUM('ok','invalid','failed') NOT NULL,
+  error VARCHAR(255) NULL,
+  duration_ms INT UNSIGNED NOT NULL DEFAULT 0,
+  outcome ENUM('accepted','edited') NULL,
+  menu_item_id BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ai_suggestion_user FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_ai_suggestion_menu_item FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE SET NULL,
+  INDEX idx_ai_suggestions_feature (feature, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Seed menu/catalog data only. User accounts are not seeded here for security.
 -- Create an administrator with: php database/create_admin.php

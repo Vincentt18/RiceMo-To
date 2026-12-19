@@ -507,3 +507,44 @@ test('fonts and scripts come from the site itself, and the sitemap lists public 
   expect(outside).toEqual([]);
   expect(problems).toEqual([]);
 });
+
+test('an admin adds a dish with an AI suggestion, reviews it and saves it with its recipe', async ({ page }) => {
+  const fs = require('node:fs');
+  // The fake AI service answers the next request with this (tests/Support/fake-ai.php).
+  fs.writeFileSync(site().aiStateFile, JSON.stringify({ requests: [], replies: [{ status: 200, content: JSON.stringify({
+    description: 'Crispy pork belly over garlic rice with liver sauce.',
+    category: 'Chicken & Pork Bowls',
+    price: 199,
+    recipe: [{ ingredient: 'Rice', quantity: 250 }, { ingredient: 'Pork', quantity: 700 }, { ingredient: 'Packaging', quantity: 1 }],
+    missing_ingredients: ['Liver Sauce'],
+  }) }] }));
+  const problems = watchForPageErrors(page);
+  await signIn(page, 'admin');
+  await page.goto(url('/admin/menu.php'));
+  await page.getByRole('button', { name: 'Add menu item' }).click();
+  const dialog = page.locator('[data-menu-add-dialog]');
+  await dialog.locator('#new-menu-name').fill('Lechon Kawali Bowl');
+  await dialog.locator('[data-ai-notes]').fill('crispy pork belly, liver sauce');
+  await dialog.getByRole('button', { name: 'Suggest with AI' }).click();
+
+  const result = dialog.locator('[data-ai-result]');
+  await expect(result).toContainText('Suggested by 127.0.0.1 · fake-chef');
+  await expect(result).toContainText('Liver Sauce');
+  await expect(result).toContainText('Pork: More than usual');
+  await expect(dialog.locator('#new-menu-description')).toHaveValue('Crispy pork belly over garlic rice with liver sauce.');
+  await expect(dialog.locator('#new-menu-price')).toHaveValue('199.00');
+  await expect(dialog.locator('#new-menu-category option:checked')).toHaveText('Chicken & Pork Bowls');
+  const amount = (name) => dialog.locator('[data-recipe-row]').filter({ hasText: name }).locator('input');
+  await expect(amount('Rice')).toHaveValue('250');
+  await expect(amount('Rice')).toHaveClass(/is-ai-filled/);
+  await expect(amount('Pork')).toHaveClass(/is-unusual/);
+  await expect(amount('Beef')).toHaveValue('0');
+
+  // The admin corrects the odd amount, then saves.
+  await amount('Pork').fill('180');
+  await expect(amount('Pork')).not.toHaveClass(/is-unusual/);
+  await dialog.getByRole('button', { name: 'Add item', exact: true }).click();
+  await expect(page.locator('[data-menu-feedback]')).toHaveText('Menu item saved.');
+  await expect(page.locator('[data-menu-item-card][data-name="lechon kawali bowl"]')).toHaveCount(1);
+  expect(problems).toEqual([]);
+});

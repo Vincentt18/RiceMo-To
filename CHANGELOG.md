@@ -1,5 +1,16 @@
 # Rice Mo’To UI changelog
 
+## AI suggestions for new dishes, recipes in the add-dish form, ingredient costs (2026-12-19)
+
+**For the owner.**
+- **Recipes when adding a dish.** **Admin → Menu → Add menu item** now has the recipe for one serving, so a new dish can be ordered as soon as it is saved. Before, its recipe had to be set separately in Inventory.
+- **✨ Suggest with AI** (only when an AI service is set up in `.env`; see README, *AI suggestions*). Type the dish name, and optionally what's in it. The AI fills in the description, category, price and recipe, using only your own ingredients and matching your current portion sizes. Highlighted fields came from the AI; amounts that look unusual are marked red, and ingredients you don't have are listed. **Nothing is saved until you click Add item.** Works with Ollama on your own computer (free, offline), or with Groq, Google Gemini or OpenRouter. If the AI is off or fails, the form works as before.
+- **Add and edit ingredients** in **Admin → Inventory** (name, unit, alert level). Until now they could only come from the starter data.
+- **Cost per unit** for each ingredient. The AI suggestion then shows the dish's **food cost and margin**.
+- Each AI suggestion is logged (service, model, time taken, and whether you saved it unchanged or edited it), for checking how well it works.
+- **AI accuracy test** (`php scripts/ai-recipe-eval.php`): hides each real recipe, asks the AI for it, and reports how many ingredients it got right, how far off the amounts are, the category and price, and the time per dish. Run it once per AI service to compare them; results are saved as CSV files in `var/ai-eval/`.
+- Run the new migration `20261219_add_ai_recipe_suggestions.sql` on the live database.
+
 ## POS add-ons and GCash at the counter (2026-12-18)
 
 **For the counter.** **Quick POS** can now sell dishes with extras and take GCash.

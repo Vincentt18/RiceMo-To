@@ -65,3 +65,37 @@
     }
   });
 })();
+
+// Add ingredient / Edit name, alert level, cost (IngredientCatalogService::saveIngredient). A plain
+// form post; this only opens the panel and fills it in for an edit.
+(() => {
+  const drawer = document.querySelector('[data-ingredient-drawer]');
+  const form = drawer?.querySelector('[data-ingredient-form]');
+  if (!(drawer instanceof HTMLDialogElement) || !form) return;
+  const title = drawer.querySelector('[data-ingredient-title]');
+  const unitField = drawer.querySelector('[data-ingredient-unit-field]');
+  const open = (ingredient) => {
+    form.reset();
+    form.elements.ingredient_id.value = ingredient ? String(ingredient.id) : '';
+    form.elements.name.value = ingredient ? ingredient.name : '';
+    form.elements.low_stock_threshold.value = ingredient ? ingredient.low_stock_threshold : '0';
+    form.elements.cost_per_unit.value = ingredient ? ingredient.cost_per_unit : '';
+    if (ingredient) form.elements.unit.value = ingredient.unit;
+    unitField.hidden = Boolean(ingredient);
+    title.textContent = ingredient ? `Edit ${ingredient.name}` : 'Add ingredient';
+    drawer.showModal();
+    form.elements.name.focus();
+  };
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('[data-ingredient-open]')) { open(null); return; }
+    const edit = target?.closest('[data-ingredient-edit]');
+    if (edit) {
+      edit.closest('details')?.removeAttribute('open');
+      open(JSON.parse(edit.dataset.ingredientEdit));
+      return;
+    }
+    if (target?.closest('[data-ingredient-close]')) drawer.close();
+  });
+  drawer.addEventListener('click', (event) => { if (event.target === drawer) drawer.close(); });
+})();
